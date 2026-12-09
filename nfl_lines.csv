@@ -1,0 +1,16 @@
+game,date,favorite,spread,moneyline,underdog,underdog_moneyline,source
+MIN at NE,2026-12-10,MIN,-5.5,-246.0,NE,203.0,"nflverse schedules (games.csv), as downloaded"
+ATL at CLE,2026-12-13,CLE,-4.5,-222.0,ATL,184.0,"nflverse schedules (games.csv), as downloaded"
+CHI at MIA,2026-12-13,CHI,-16.5,-2100.0,MIA,1060.0,"nflverse schedules (games.csv), as downloaded"
+DEN at NYJ,2026-12-13,DEN,-3.0,-174.0,NYJ,146.0,"nflverse schedules (games.csv), as downloaded"
+HOU at WAS,2026-12-13,HOU,-2.5,-138.0,WAS,117.0,"nflverse schedules (games.csv), as downloaded"
+IND at PHI,2026-12-13,PHI,-3.0,-161.0,IND,136.0,"nflverse schedules (games.csv), as downloaded"
+KC at CIN,2026-12-13,KC,-2.5,-146.0,CIN,123.0,"nflverse schedules (games.csv), as downloaded"
+NO at CAR,2026-12-13,CAR,-5.5,-258.0,NO,213.0,"nflverse schedules (games.csv), as downloaded"
+TB at BAL,2026-12-13,BAL,-2.5,-133.0,TB,113.0,"nflverse schedules (games.csv), as downloaded"
+TEN at DET,2026-12-13,DET,-8.5,-493.0,TEN,379.0,"nflverse schedules (games.csv), as downloaded"
+LAC at LV,2026-12-13,LV,-3.5,-178.0,LAC,150.0,"nflverse schedules (games.csv), as downloaded"
+LA at SF,2026-12-13,SF,-5.5,-252.0,LA,208.0,"nflverse schedules (games.csv), as downloaded"
+NYG at SEA,2026-12-13,,,,,,no line in nflverse yet
+BUF at GB,2026-12-13,BUF,-2.5,-149.0,GB,126.0,"nflverse schedules (games.csv), as downloaded"
+PIT at JAX,2026-12-14,JAX,-6.5,-268.0,PIT,220.0,"nflverse schedules (games.csv), as downloaded"

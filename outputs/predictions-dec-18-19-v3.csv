@@ -1,0 +1,5 @@
+game_id,game,kickoff_et,listed_team,primary_model,ridge_margin_listed_team,gbm_margin_listed_team,model_margin_listed_team,model_win_prob_listed_team,ridge_win_prob_listed_team,market_spread,model_cover_prob,ridge_cover_prob,market_moneyline,market_implied_prob_with_vig
+401874295,Indiana at BYU,2026-12-18 08:00 PM,Indiana,ridge,-0.9,0.9,-0.9,0.479,0.479,,,,-110.0,0.524
+401874296,Iowa at Tennessee,2026-12-19 12:00 PM,Tennessee,ridge,7.5,16.5,7.5,0.67,0.67,-4.5,0.569,0.569,,
+401874297,Boise State at Texas,2026-12-19 03:30 PM,Texas,ridge,9.8,13.2,9.8,0.72,0.72,,,,-1600.0,0.941
+401874298,Texas Tech at Miami,2026-12-19 07:30 PM,Miami,ridge,6.7,10.4,6.7,0.653,0.653,,,,-230.0,0.697

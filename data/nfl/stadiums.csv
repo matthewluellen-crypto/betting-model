@@ -1,0 +1,44 @@
+stadium_key,stadium,city,state,country,lat,lon,source,dome,retractable,roof_values
+ATL97,Mercedes-Benz Stadium,Atlanta,GA,US,33.749,-84.38798,"Open-Meteo geocoding: Atlanta, Georgia, US",0,1,"closed,open"
+BAL00,M&T Bank Stadium,Baltimore,MD,US,39.29038,-76.61219,"Open-Meteo geocoding: Baltimore, Maryland, US",0,0,outdoors
+BER00,Olympiastadion Berlin,Berlin,,DE,52.52437,13.41053,"Open-Meteo geocoding: Berlin, State of Berlin, DE",0,0,outdoors
+BOS00,Gillette Stadium,Foxborough,MA,US,42.06538,-71.24783,"Open-Meteo geocoding: Foxborough, Massachusetts, US",0,0,outdoors
+BUF00,Highmark Stadium,Orchard Park,NY,US,42.76756,-78.74392,"Open-Meteo geocoding: Orchard Park, New York, US",0,0,outdoors
+CAR00,Bank of America Stadium,Charlotte,NC,US,35.22709,-80.84313,"Open-Meteo geocoding: Charlotte, North Carolina, US",0,0,outdoors
+CHI98,Soldier Field,Chicago,IL,US,41.85003,-87.65005,"Open-Meteo geocoding: Chicago, Illinois, US",0,0,outdoors
+CIN00,Paycor Stadium,Cincinnati,OH,US,39.12711,-84.51439,"Open-Meteo geocoding: Cincinnati, Ohio, US",0,0,outdoors
+CLE00,Huntington Bank Field,Cleveland,OH,US,41.4995,-81.69541,"Open-Meteo geocoding: Cleveland, Ohio, US",0,0,outdoors
+DAL00,AT&T Stadium,Arlington,TX,US,32.73569,-97.10807,"Open-Meteo geocoding: Arlington, Texas, US",0,1,"closed,open"
+DEN00,Empower Field at Mile High,Denver,CO,US,39.73915,-104.9847,"Open-Meteo geocoding: Denver, Colorado, US",0,0,outdoors
+DET00,Ford Field,Detroit,MI,US,42.33143,-83.04575,"Open-Meteo geocoding: Detroit, Michigan, US",1,0,dome
+DUB00,Croke Park,Dublin,,IE,53.33306,-6.24889,"Open-Meteo geocoding: Dublin, Leinster, IE",0,0,outdoors
+FRA00,Deutsche Bank Park,Frankfurt am Main,,DE,50.11552,8.68417,"Open-Meteo geocoding: Frankfurt am Main, Hesse, DE",0,0,outdoors
+GER00,Allianz Arena,Munich,,DE,48.13743,11.57549,"Open-Meteo geocoding: Munich, Bavaria, DE",0,0,outdoors
+GNB00,Lambeau Field,Green Bay,WI,US,44.51916,-88.01983,"Open-Meteo geocoding: Green Bay, Wisconsin, US",0,0,outdoors
+HOU00,Reliant Stadium,Houston,TX,US,29.76328,-95.36327,"Open-Meteo geocoding: Houston, Texas, US",0,1,"closed,open"
+IND00,Lucas Oil Stadium,Indianapolis,IN,US,39.76838,-86.15804,"Open-Meteo geocoding: Indianapolis, Indiana, US",0,1,"closed,open"
+JAX00,EverBank Stadium,Jacksonville,FL,US,30.33218,-81.65565,"Open-Meteo geocoding: Jacksonville, Florida, US",0,0,outdoors
+KAN00,GEHA Field at Arrowhead Stadium,Kansas City,MO,US,39.09973,-94.57857,"Open-Meteo geocoding: Kansas City, Missouri, US",0,0,outdoors
+LAX01,SoFi Stadium,Inglewood,CA,US,33.96168,-118.35313,"Open-Meteo geocoding: Inglewood, California, US",1,0,dome
+LON00,Wembley Stadium,London,,GB,51.50853,-0.12574,"Open-Meteo geocoding: London, England, GB",0,0,outdoors
+LON02,Tottenham Hotspur Stadium,London,,GB,51.50853,-0.12574,"Open-Meteo geocoding: London, England, GB",0,0,outdoors
+MAD01,Bernabeu,Madrid,,ES,40.4165,-3.70256,"Open-Meteo geocoding: Madrid, Madrid, ES",0,1,closed
+MEL00,Melbourne Cricket Ground,Melbourne,,AU,-37.814,144.96332,"Open-Meteo geocoding: Melbourne, Victoria, AU",0,0,outdoors
+MEX00,Estadio Banorte,Mexico City,,MX,19.42847,-99.12766,"Open-Meteo geocoding: Mexico City, Mexico City, MX",0,0,outdoors
+MIA00,Hard Rock Stadium,Miami Gardens,FL,US,25.94204,-80.2456,"Open-Meteo geocoding: Miami Gardens, Florida, US",0,0,outdoors
+MIN01,U.S. Bank Stadium,Minneapolis,MN,US,44.97997,-93.26384,"Open-Meteo geocoding: Minneapolis, Minnesota, US",1,0,dome
+MUN01,FC Bayern Munich Stadium,Munich,,DE,48.13743,11.57549,"Open-Meteo geocoding: Munich, Bavaria, DE",0,0,outdoors
+NAS00,Nissan Stadium,Nashville,TN,US,36.16589,-86.78444,"Open-Meteo geocoding: Nashville, Tennessee, US",0,0,outdoors
+NOR00,Caesars Superdome,New Orleans,LA,US,29.95465,-90.07507,"Open-Meteo geocoding: New Orleans, Louisiana, US",1,0,dome
+NYC01,MetLife Stadium,East Rutherford,NJ,US,40.83399,-74.09709,"Open-Meteo geocoding: East Rutherford, New Jersey, US",0,0,outdoors
+PAR00,Stade de France,Saint-Denis,,FR,48.93564,2.35387,"Open-Meteo geocoding: Saint-Denis, Île-de-France Region, FR",0,0,outdoors
+PHI00,Lincoln Financial Field,Philadelphia,PA,US,39.95238,-75.16362,"Open-Meteo geocoding: Philadelphia, Pennsylvania, US",0,0,outdoors
+PHO00,State Farm Stadium,Glendale,AZ,US,33.53865,-112.18599,"Open-Meteo geocoding: Glendale, Arizona, US",0,1,"closed,open"
+PIT00,Acrisure Stadium,Pittsburgh,PA,US,40.44062,-79.99589,"Open-Meteo geocoding: Pittsburgh, Pennsylvania, US",0,0,outdoors
+RIO00,Maracana Stadium,Rio de Janeiro,,BR,-22.90642,-43.18223,"Open-Meteo geocoding: Rio de Janeiro, Rio de Janeiro, BR",0,1,open
+SAO00,Arena Corinthians,Sao Paulo,,BR,-23.5475,-46.63611,"Open-Meteo geocoding: São Paulo, São Paulo, BR",0,0,outdoors
+SEA00,Lumen Field,Seattle,WA,US,47.60621,-122.33207,"Open-Meteo geocoding: Seattle, Washington, US",0,0,outdoors
+SFO01,Levi's Stadium,Santa Clara,CA,US,37.35411,-121.95524,"Open-Meteo geocoding: Santa Clara, California, US",0,0,outdoors
+TAM00,Raymond James Stadium,Tampa,FL,US,27.94752,-82.45843,"Open-Meteo geocoding: Tampa, Florida, US",0,0,outdoors
+VEG00,Allegiant Stadium,Las Vegas,NV,US,36.17497,-115.13722,"Open-Meteo geocoding: Las Vegas, Nevada, US",1,0,dome
+WAS00,Northwest Stadium,Landover,MD,US,38.934,-76.89664,"Open-Meteo geocoding: Landover, Maryland, US",0,0,outdoors

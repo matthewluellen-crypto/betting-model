@@ -1,0 +1,5 @@
+game_id,game,kickoff_et,venue,listed_team,mov_elo_diff,ls_diff,off_diff,def_diff,model_home_margin,model_margin_listed_team,market_spread,model_cover_prob,model_win_prob_listed_team,market_moneyline,market_implied_prob_with_vig,notes
+401874295,Indiana at BYU,2026-12-18 08:00 PM,LaVell Edwards Stadium,Indiana,-37.21,-2.91,-2.36,-0.56,0.5,-0.5,,,0.488,-110.0,0.524,"ratings from games before Dec 18, 2026 only; no spread in lines.csv, cover prob not computed"
+401874296,Iowa at Tennessee,2026-12-19 12:00 PM,Neyland Stadium,Tennessee,58.68,7.43,12.65,-5.22,10.0,10.0,-4.5,0.624,0.716,,,"ratings from games before Dec 18, 2026 only"
+401874297,Boise State at Texas,2026-12-19 03:30 PM,DKR-Texas Memorial Stadium,Texas,160.03,14.42,6.01,8.44,15.8,15.8,,,0.817,-1600.0,0.941,"ratings from games before Dec 18, 2026 only; no spread in lines.csv, cover prob not computed"
+401874298,Texas Tech at Miami,2026-12-19 07:30 PM,Hard Rock Stadium,Miami,77.05,-0.23,-1.62,1.39,3.9,3.9,,,0.589,-230.0,0.697,"ratings from games before Dec 18, 2026 only; no spread in lines.csv, cover prob not computed"

@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Matty Bets</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* Dark (default): sportsbook-style navy. body.light restores the previous look. */
+  body {
+    --bg: #0e1420; --card: #171e2c; --card2: #1f2838; --text: #f3f6fb; --muted: #9aa6b8; --border: #2a3448;
+    --accent: #3d8bff; --accent-text: #ffffff; --input: #101827; --track: #263045;
+    --green: #22e07a; --red: #ff4d5e; --grey: #8b95a7;
+    --val-bg: rgba(34, 224, 122, .14); --val-fg: #3cf08f; --bad-bg: rgba(255, 77, 94, .15); --bad-fg: #ff6170;
+    --fair-bg: rgba(139, 149, 167, .18); --fair-fg: #c6cdd8; --glow: 0 0 18px rgba(34, 224, 122, .55);
+    --hero: #23304a; --hero-text: #ffffff; --hero-muted: #c2cbda; --hero-edge: linear-gradient(90deg, #22e07a, #3d8bff);
+    --book-bar: #7c8aa3; --lift: 0 10px 24px rgba(0, 0, 0, .45);
+  }
+  body.light {
+    --bg: #f4f5f7; --card: #ffffff; --card2: #f4f5f7; --text: #1d2430; --muted: #5b6573; --border: #dde1e7;
+    --accent: #2f5fd0; --accent-text: #ffffff; --input: #ffffff; --track: #e3e6eb;
+    --green: #2e9e4f; --red: #c43c3c; --grey: #9aa3af;
+    --val-bg: #dff3e4; --val-fg: #17652d; --bad-bg: #fbe3e3; --bad-fg: #9b1c1c; --fair-bg: #e8eaee; --fair-fg: #3c4552;
+    --glow: none; --hero: #1d2430; --hero-text: #ffffff; --hero-muted: #c9cfd8; --hero-edge: #1d2430;
+    --book-bar: #8d97a6; --lift: 0 8px 18px rgba(29, 36, 48, .14);
+  }
+  * { box-sizing: border-box; }
+  /* Type (Matty Bets), three levels, all local fonts:
+     display: heavy condensed caps, ONLY for the brand, payouts, big percentages and team abbreviation chips;
+     grotesque: normal-width Helvetica Neue at 600 to 700 for everything that reads as words (leg names, verdict
+       chips, buttons, tabs, section headings and labels, demo cards);
+     body: Avenir Next at 500 for running text. */
+  body { --display: "Avenir Next Condensed", "Arial Narrow", "Helvetica Neue Condensed Bold", sans-serif;
+         --grot: "Helvetica Neue", Helvetica, Arial, sans-serif;
+         --body: "Avenir Next", Avenir, "Trebuchet MS", Verdana, sans-serif; }
+  body { font: 500 16px/1.45 var(--body); margin: 0; color: var(--text); background: var(--bg); }
+  main { max-width: 760px; margin: 0 auto; padding: 14px 14px 60px; }
+  .num, .big, .pay, .stat b, .demo b, td, input, .odds, .barline .num { font-variant-numeric: tabular-nums lining-nums; }
+  .display, .brand, .abbr, .pay, .big, .stat b {
+    font-family: var(--display); font-weight: 900; letter-spacing: -.01em; }
+  .brand, .abbr { text-transform: uppercase; }
+  button, .chip, .legname, .demo b, .views button, #newslip, #refresh, h2, .payrow, summary, .tabs button {
+    font-family: var(--grot); letter-spacing: 0; text-transform: none; }
+  button { font-weight: 700; } .legname { font-weight: 700; } .demo b { font-weight: 700; }
+  h2 { font-size: 21px; font-weight: 700; margin: 24px 0 10px; letter-spacing: -.005em; }
+  h2 .muted { font-family: var(--body); font-size: 13px; letter-spacing: .02em; font-weight: 600; }
+  .eyebrow, .stat .muted, .parlay .muted.lbl, label, th, .barline > span:first-child {
+    font-family: var(--grot); text-transform: uppercase; letter-spacing: .08em; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+  .chip { letter-spacing: .05em; }
+  .parlay .muted.lbl { color: var(--hero-muted); }
+
+  /* sticky app bar: name, view tabs, New Slip, theme */
+  .appbar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 92%, transparent);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  .appbar-in { max-width: 760px; margin: 0 auto; padding: 8px 14px; display: grid; grid-template-columns: auto auto 1fr auto auto auto; gap: 10px; align-items: center; }
+  #sport { width: auto; min-height: 40px; padding: 4px 8px; font: 700 13px/1.2 var(--body); background: var(--card); color: var(--text);
+           border: 1px solid var(--border); border-radius: 10px; max-width: 170px; }
+  #sport option.soon { color: var(--muted); }
+  label.toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; cursor: pointer; color: var(--text); }
+  label.toggle input { width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--accent); }
+  #themebtn .short { display: none; }
+  .sportnote { max-width: 760px; margin: 0 auto; padding: 0 14px 8px; color: #ffc43d; font-size: 14px; font-weight: 700; }
+  body.light .sportnote { color: #8a5a00; }
+  .brand { font-size: 26px; line-height: 1; white-space: nowrap; } .brand span { color: var(--green); }
+  .views { display: flex; gap: 4px; justify-content: center; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 3px; }
+  .views button { flex: 1; min-height: 40px; padding: 4px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--muted);
+                  font-size: 16px; font-weight: 700; }
+  .views button.on { background: var(--accent); color: var(--accent-text); }
+  .views .short { display: none; }
+  #newslip { min-height: 40px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+  #refresh { min-height: 40px; font-size: 15px; font-weight: 700; white-space: nowrap; padding: 4px 12px; }
+  .undo { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 50; display: flex; gap: 12px; align-items: center;
+          background: var(--hero); color: var(--hero-text); border: 1px solid var(--border); border-radius: 14px; padding: 8px 8px 8px 16px;
+          box-shadow: 0 10px 30px rgba(0, 0, 0, .45); font-weight: 700; max-width: calc(100vw - 24px); }
+  .undo button { min-height: 40px; }
+  .lede { color: var(--muted); font-size: 14px; }
+  .muted { color: var(--muted); font-size: 13px; } .warn { color: var(--bad-fg); font-size: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  button, select, input, textarea { font: inherit; }
+  button { font-family: var(--grot); font-weight: 700; }
+  button { min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text);
+           cursor: pointer; font-weight: 600; transition: transform .08s ease, filter .12s ease, box-shadow .12s ease, background .12s ease; }
+  button:hover { filter: brightness(1.12); } button:active { transform: translateY(1px) scale(.98); filter: brightness(.95); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.ghost { background: transparent; color: var(--accent); } button.ghost:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  button.small { min-height: 36px; padding: 4px 12px; font-size: 14px; }
+  button.danger { border-color: var(--bad-fg); color: var(--bad-fg); background: transparent; } button.danger.armed { background: var(--bad-fg); color: #fff; }
+  #themebtn { min-height: 40px; padding: 4px 10px; font-size: 13px; background: var(--card); color: var(--text); border-color: var(--border); white-space: nowrap; }
+  input, select, textarea { min-height: 44px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--input); color: var(--text); width: 100%; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  textarea { min-height: 88px; resize: vertical; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .grid .full { grid-column: 1 / -1; }
+  .seg { display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .seg button { flex: 1; border: 0; border-radius: 0; background: var(--input); color: var(--text); min-height: 42px; }
+  .seg button.on { background: var(--accent); color: var(--accent-text); }
+  .chip { display: inline-block; font-weight: 700; font-size: 15px; padding: 6px 12px; border-radius: 10px; letter-spacing: .04em; white-space: nowrap; border: 1px solid transparent; }
+  .chip.value { background: var(--val-bg); color: var(--val-fg); border-color: var(--val-fg); box-shadow: var(--glow); }
+  .chip.bad { background: var(--bad-bg); color: var(--bad-fg); border-color: var(--bad-fg); }
+  .chip.fair { background: var(--fair-bg); color: var(--fair-fg); border-color: var(--fair-fg); }
+
+  /* the slip: legs stacked inside one card, payout row at the bottom */
+  .slipcard { padding: 0; overflow: hidden; }
+  .leglist { max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .pay, .big { overflow-wrap: anywhere; min-width: 0; } .pgrid > div { min-width: 0; }
+  .parlay .pay.long, .payrow .pay.long { font-size: 30px; } .parlay .pay.xlong { font-size: 24px; }
+  .parlay .big.long { font-size: 22px; } .parlay .big.xlong { font-size: 19px; }
+  .toomany { margin: 8px 0 4px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 196, 61, .14); color: #ffc43d; font-weight: 700; font-size: 14px; }
+  body.light .toomany { background: #fff3d6; color: #8a5a00; }
+  .already { margin-top: 6px; color: var(--muted); }
+  .legrow { padding: 14px 14px 12px; border-top: 1px solid var(--border); border-left: 5px solid var(--grey); }
+  .legrow:first-child { border-top: 0; }
+  .legrow.value { border-left-color: var(--green); } .legrow.bad { border-left-color: var(--red); } .legrow.fair { border-left-color: var(--grey); }
+  .legtop { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .legid { display: flex; gap: 10px; align-items: center; min-width: 0; }
+  .abbr { flex: none; min-width: 58px; text-align: center; font-size: 20px; font-weight: 900; letter-spacing: .03em; padding: 6px 6px;
+          border-radius: 10px; background: var(--card2); border: 1px solid var(--border); }
+  .legname { font-size: 20px; line-height: 1.2; } .legname .odds { color: var(--muted); font-weight: 700; font-size: 16px; }
+  .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 6px; }
+  .stat { background: var(--card2); border-radius: 10px; padding: 8px 10px; } .stat b { display: block; font-size: 23px; font-weight: 900; line-height: 1.15; }
+  .stat b.up { color: var(--val-fg); } .stat b.down { color: var(--bad-fg); }
+  .bars { margin: 8px 0 8px; } .barline { display: grid; grid-template-columns: 52px 1fr minmax(52px, auto); gap: 8px; align-items: center; font-size: 12px; color: var(--muted); margin: 3px 0; }
+  .bar { height: 9px; border-radius: 5px; background: var(--track); overflow: hidden; } .bar i { display: block; height: 100%; border-radius: 5px; }
+  .bar i.model.value { background: var(--green); } .bar i.model.bad { background: var(--red); } .bar i.model.fair { background: var(--grey); }
+  .bar i.book { background: var(--book-bar); } .barline .num { text-align: right; color: var(--text); font-weight: 700; }
+  .fine { color: var(--muted); font-size: 13px; }
+  .rowctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+  .rowctl .seg { width: 150px; } .rowctl input { width: 110px; } .rowctl label { margin: 0; }
+  details { margin-top: 8px; } summary { cursor: pointer; color: var(--accent); font-size: 14px; min-height: 32px; }
+  .payrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px; border-top: 2px solid var(--border);
+            background: var(--card2); font-weight: 700; font-size: 17px; } .payrow .pay { font-size: 24px; font-weight: 900; }
+  .slipactions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 14px; background: var(--card2); }
+
+  /* parlay header: the brightest card */
+  .parlay { background: var(--hero); color: var(--hero-text); border: 0; position: relative; overflow: hidden; padding-top: 18px; }
+  .parlay::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--hero-edge); }
+  .parlay .muted { color: var(--hero-muted); }
+  .parlay .big { font-size: 28px; font-weight: 900; line-height: 1.1; } .parlay .pay { font-size: 40px; font-weight: 900; line-height: 1.05; letter-spacing: -.02em; }
+  .parlay .barline { color: var(--hero-muted); } .parlay .barline .num { color: var(--hero-text); }
+  .pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+
+  .demos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .demo { text-align: left; background: var(--card); color: var(--text); border: 1px solid var(--border); display: block; width: 100%; border-radius: 14px; padding: 12px 14px; }
+  .demo:hover { transform: translateY(-3px); box-shadow: var(--lift); filter: none; border-color: var(--accent); }
+  .demo .chip { font-size: 14px; padding: 3px 9px; margin-top: 8px; } .demo b { font-size: 18px; }
+  .picklist { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .picklist button { min-height: 38px; font-size: 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; } th, td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); } .logwrap { overflow-x: auto; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; } .tabs button { flex: 1; min-width: 90px; }
+  .honesty { border-left: 4px solid var(--accent); font-size: 14px; line-height: 1.5; color: var(--text); }
+  .honesty b { color: var(--text); }
+  .hidden { display: none !important; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .facts .stat b { font-size: 26px; }
+  .chip.check { background: rgba(255, 196, 61, .16); color: #ffc43d; border-color: #ffc43d; font-size: 14px; margin-top: 6px; }
+  body.light .chip.check { background: #fff3d6; color: #8a5a00; border-color: #8a5a00; }
+  @media (max-width: 620px) {
+    .appbar-in { grid-template-columns: auto 1fr auto auto; padding: 8px 10px; gap: 6px; }
+    #sport { grid-column: 1; grid-row: 1; max-width: 160px; font-size: 13px; } .brand { grid-column: 2 / 4; grid-row: 1; font-size: 22px; text-align: center; }
+    #themebtn { grid-column: 4; grid-row: 1; padding: 4px 10px; }
+    .views { grid-column: 1 / 3; grid-row: 2; } .views button { padding: 4px 6px; font-size: 15px; }
+    #refresh { grid-column: 3; grid-row: 2; padding: 4px 8px; font-size: 14px; }
+    #newslip { grid-column: 4; grid-row: 2; padding: 4px 8px; font-size: 14px; }
+    #themebtn .long { display: none; } #themebtn .short { display: inline; }
+    .views .long { display: none; } .views .short { display: inline; }
+  }
+  @media (max-width: 520px) {
+    .grid, .demos { grid-template-columns: 1fr; } .legname { font-size: 18px; } .abbr { font-size: 17px; min-width: 50px; }
+    .chip { font-size: 14px; padding: 5px 9px; } .stat b { font-size: 20px; } .parlay .pay { font-size: 36px; }
+    .legtop { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<header class="appbar"><div class="appbar-in">
+  <select id="sport" aria-label="Sport"></select>
+  <h1 class="brand" style="margin:0">Matty <span>Bets</span></h1>
+  <nav class="views" aria-label="Views">
+    <button data-view="slip" class="on">Slip</button>
+    <button data-view="log"><span class="long">Bet Log</span><span class="short">Log</span></button>
+    <button data-view="model">Model</button>
+  </nav>
+  <button id="refresh" class="ghost" title="Reload the slip and log from this browser's saved copy">Refresh</button>
+  <button id="newslip">New Slip</button>
+  <button id="themebtn" class="small" title="Switch theme">Light Mode</button>
+</div><div class="sportnote hidden" id="sportnote"></div></header>
+<div class="undo hidden" id="undo" role="status"><span id="undotext"></span><button class="small" id="undobtn">Undo</button></div>
+<main>
+<section data-viewpanel="slip">
+  <h2 style="margin-top:12px">Your Slip</h2>
+  <div id="parlay"></div>
+  <div id="slip"></div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="ghost" data-tab="paste">Paste Slip</button>
+      <button class="ghost" data-tab="file">Upload CSV</button>
+      <button class="ghost" data-tab="hand">Add One Leg</button>
+    </div>
+    <div data-panel="paste">
+      <label for="pastebox">Paste Your Bet Slip</label>
+      <p class="muted" style="margin:0 0 6px">Copy the slip from theScore, DraftKings or any book and paste it as is, or type one leg per line: "Tennessee -4.5 -110", "Miami ML -230".</p>
+      <textarea id="pastebox" rows="8" placeholder="BYU&#10;Moneyline&#10;Indiana @ BYU&#10;-130&#10;&#10;Tennessee&#10;Spread&#10;Iowa @ Tennessee&#10;-4.5 -110&#10;&#10;or one line per leg: Miami ML -230"></textarea>
+      <div class="rowctl"><button id="pasteadd">Add These Legs</button>
+        <label class="toggle" for="replaceslip"><input type="checkbox" id="replaceslip"> Replace Slip</label></div>
+      <div id="pastemsg"></div>
+    </div>
+    <div data-panel="file" class="hidden">
+      <label for="csvfile">Choose a CSV File</label>
+      <p class="muted" style="margin:0 0 6px">Columns team, type, line, odds, or the lines.csv layout (game, date, favorite, spread, moneyline). Read in this browser, never uploaded.</p>
+      <input id="csvfile" type="file" accept=".csv,text/csv">
+      <div id="filemsg"></div>
+    </div>
+    <div data-panel="hand" class="hidden">
+      <div class="grid">
+        <div class="full"><label for="teamq">Team You Are Betting On</label>
+          <input id="teamq" autocomplete="off" placeholder="Type a few letters, for example tenn"><div class="picklist" id="teamlist"></div>
+          <div class="muted" id="teaminfo"></div></div>
+        <div class="full hidden" id="oppbox"><label for="oppq">Opponent (No Upcoming Game Listed)</label>
+          <input id="oppq" autocomplete="off" placeholder="opponent"><div class="picklist" id="opplist"></div></div>
+        <div class="full"><label>Bet Type</label><div class="seg" id="handtype"><button data-v="spread" class="on">Spread</button><button data-v="moneyline">Moneyline</button></div></div>
+        <div id="handlinebox"><label for="handline" id="handlinelabel">Line</label><input id="handline" type="number" step="0.5" inputmode="decimal" placeholder="-4.5"></div>
+        <div><label for="handodds">Odds (American)</label><input id="handodds" type="number" step="1" inputmode="numeric" value="-110"></div>
+        <div class="full"><button id="handadd">Add to Slip</button> <span id="handmsg" class="warn"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Dec 18-19 CFP Games <span class="muted">Tap to Add</span></h2>
+  <div class="demos" id="demos"></div>
+  <h2 id="nfldemohead" class="hidden">NFL Week 14 <span class="muted">Tap to Add</span></h2>
+  <div class="demos" id="nfldemos"></div>
+
+  <p class="lede">A value verdict is not proof of an edge: the model misses single games by about 17 points. See the Model tab.</p>
+</section>
+
+<section data-viewpanel="log" class="hidden">
+  <h2 style="margin-top:12px">Bet Log</h2>
+  <p class="lede">Saved in this browser only.</p>
+  <div class="card">
+    <p class="muted" id="tally"></p>
+    <div class="logwrap"><table><thead><tr><th>Game Date</th><th>Leg</th><th>Model</th><th>Book</th><th>Edge</th><th>Verdict</th><th>Result</th></tr></thead><tbody id="log"></tbody></table></div>
+    <div class="rowctl"><button class="danger small" id="clear">Clear Log</button></div>
+  </div>
+</section>
+
+<section data-viewpanel="model" class="hidden">
+  <h2 style="margin-top:12px">The Model</h2>
+  <h2>College Football</h2>
+  <div class="card"><div class="facts" id="facts"></div><p class="muted" id="sub" style="margin:10px 0 0"></p></div>
+  <div id="nflcard" class="hidden"><h2>NFL</h2>
+  <div class="card"><div class="facts" id="nflfacts"></div><p class="muted" id="nflsub" style="margin:10px 0 0"></p></div></div>
+
+  <div class="card honesty"><b>Read This Before Trusting a Verdict.</b> Numbers only. This page places no bets and fetches nothing. The model misses single-game margins by about 17 points (one residual SD), so a value verdict is not proof of an edge. Verdicts: value when the model is at least 3 percentage points above the book's implied probability, bad value when at least 3 below, fair in between.</div>
+</section>
+</main>
+<script>
+const MODEL = {"intercept": 2.1240834926740533, "coef": {"mov_elo_diff": 0.001668024350924141, "ls_diff": -5.467787645333632, "off_diff": 5.934220248894818, "def_diff": 5.980640940773747, "def_ppa_diff": -7.1950373918356085, "success_rate_diff": 28.9081350550147, "explosiveness_diff": 4.580206646988291, "havoc_diff": 10.953729737889551, "matchup_home": 15.526563679677025, "matchup_away": -12.59568641697123, "away_travel_mi": 0.002244624952931138, "tz_diff": -1.118658506246544}, "sd": 16.9206007130899, "fill": {"def_ppa_diff": 0.03394604896835089, "success_rate_diff": 0.027655809222029887, "explosiveness_diff": 0.01015046292133936, "havoc_diff": 0.012046250971116623, "matchup_home": 0.24718948527505344, "matchup_away": 0.18216819689511835, "away_travel_mi": 628.2107595499834, "tz_diff": 0.6236693800876644}, "adj_r2": 0.3985021545168902, "test_mae": 12.939541398203335, "last_game": "2026-12-06 01:00:00+00:00"};
+const TEAMS = {"Air Force": {"elo": 1563.257302, "ls": 12.899503, "off": 4.199688, "def": 8.724141, "off_ppa": 0.215876, "def_ppa": 0.096262, "off_sr": 0.490344, "def_sr": 0.407413, "off_expl": 1.102249, "def_expl": 1.262719, "off_havoc": 0.075692, "def_havoc": 0.13472, "lat": 38.75764, "lon": -104.30059, "stadium": "Falcon Stadium"}, "Akron": {"elo": 1281.48952, "ls": -8.955726, "off": -5.278366, "def": -3.671187, "off_ppa": 0.048365, "def_ppa": 0.186333, "off_sr": 0.414571, "def_sr": 0.425257, "off_expl": 1.163407, "def_expl": 1.407119, "off_havoc": 0.188081, "def_havoc": 0.148568, "lat": 41.08144, "lon": -81.51901, "stadium": "InfoCision Stadium"}, "Alabama": {"elo": 1822.309625, "ls": 38.183051, "off": 19.011642, "def": 19.229925, "off_ppa": 0.202043, "def_ppa": -0.041047, "off_sr": 0.454681, "def_sr": 0.36302, "off_expl": 1.246803, "def_expl": 1.219372, "off_havoc": 0.158561, "def_havoc": 0.179732, "lat": 33.20984, "lon": -87.56917, "stadium": "Bryant-Denny Stadium"}, "App State": {"elo": 1497.411844, "ls": 9.327255, "off": 5.790751, "def": 3.551298, "off_ppa": 0.062267, "def_ppa": 0.085279, "off_sr": 0.410473, "def_sr": 0.41241, "off_expl": 1.233207, "def_expl": 1.166298, "off_havoc": 0.184782, "def_havoc": 0.150878, "lat": 36.21679, "lon": -81.67455, "stadium": "Kidd Brewer Stadium"}, "Arizona": {"elo": 1701.885187, "ls": 20.130063, "off": 10.773473, "def": 9.403385, "off_ppa": 0.198846, "def_ppa": -0.017303, "off_sr": 0.43873, "def_sr": 0.376031, "off_expl": 1.329187, "def_expl": 1.324345, "off_havoc": 0.146023, "def_havoc": 0.177402, "lat": 32.22174, "lon": -110.92648, "stadium": "Casino Del Sol Stadium"}, "Arizona State": {"elo": 1604.906661, "ls": 18.157175, "off": 7.769194, "def": 10.435066, "off_ppa": 0.053373, "def_ppa": 0.054442, "off_sr": 0.419083, "def_sr": 0.402612, "off_expl": 1.183691, "def_expl": 1.206968, "off_havoc": 0.170085, "def_havoc": 0.176884, "lat": 33.41477, "lon": -111.90931, "stadium": "Mountain America Stadium"}, "Arkansas": {"elo": 1500.652496, "ls": 20.847498, "off": 11.288132, "def": 9.620333, "off_ppa": 0.036149, "def_ppa": 0.167205, "off_sr": 0.419898, "def_sr": 0.442054, "off_expl": 1.175347, "def_expl": 1.186615, "off_havoc": 0.181463, "def_havoc": 0.137281, "lat": 36.06258, "lon": -94.15743, "stadium": "Donald W. Reynolds Razorback Stadium"}, "Arkansas State": {"elo": 1472.324658, "ls": -0.646055, "off": 0.398022, "def": -1.028704, "off_ppa": 0.097677, "def_ppa": 0.16366, "off_sr": 0.447602, "def_sr": 0.440218, "off_expl": 1.163913, "def_expl": 1.266474, "off_havoc": 0.171478, "def_havoc": 0.129132, "lat": 35.8423, "lon": -90.70428, "stadium": "Centennial Bank Stadium"}, "Army": {"elo": 1596.742353, "ls": 12.133193, "off": 3.051944, "def": 9.107937, "off_ppa": 0.218202, "def_ppa": 0.168149, "off_sr": 0.461998, "def_sr": 0.454212, "off_expl": 1.15679, "def_expl": 1.232373, "off_havoc": 0.080099, "def_havoc": 0.114808, "lat": 41.39148, "lon": -73.95597, "stadium": "Michie Stadium"}, "Auburn": {"elo": 1606.432547, "ls": 23.045525, "off": 8.945477, "def": 14.15977, "off_ppa": 0.150252, "def_ppa": 0.044835, "off_sr": 0.426121, "def_sr": 0.390248, "off_expl": 1.272531, "def_expl": 1.244042, "off_havoc": 0.162733, "def_havoc": 0.179588, "lat": 32.60986, "lon": -85.48078, "stadium": "Jordan-Hare Stadium"}, "BYU": {"elo": 1792.046681, "ls": 23.378341, "off": 10.377747, "def": 13.038741, "off_ppa": 0.208313, "def_ppa": 0.011756, "off_sr": 0.459534, "def_sr": 0.377423, "off_expl": 1.226884, "def_expl": 1.193407, "off_havoc": 0.115415, "def_havoc": 0.172104, "lat": 40.23384, "lon": -111.65853, "stadium": "LaVell Edwards Stadium"}, "Ball State": {"elo": 1311.112497, "ls": -5.23362, "off": -3.744913, "def": -1.482056, "off_ppa": 0.042205, "def_ppa": 0.20955, "off_sr": 0.371839, "def_sr": 0.442961, "off_expl": 1.301074, "def_expl": 1.311609, "off_havoc": 0.179935, "def_havoc": 0.136204, "lat": 40.19338, "lon": -85.38636, "stadium": "Scheumann Stadium"}, "Baylor": {"elo": 1567.182888, "ls": 22.422921, "off": 11.267305, "def": 11.201187, "off_ppa": 0.119588, "def_ppa": 0.000372, "off_sr": 0.402717, "def_sr": 0.374395, "off_expl": 1.347426, "def_expl": 1.245513, "off_havoc": 0.153525, "def_havoc": 0.183074, "lat": 31.54933, "lon": -97.14667, "stadium": "McLane Stadium"}, "Boise State": {"elo": 1757.87125, "ls": 19.986286, "off": 10.543799, "def": 9.468441, "off_ppa": 0.29322, "def_ppa": 0.102217, "off_sr": 0.479473, "def_sr": 0.390782, "off_expl": 1.302609, "def_expl": 1.501837, "off_havoc": 0.097785, "def_havoc": 0.166467, "lat": 43.6135, "lon": -116.20345, "stadium": "Albertsons Stadium"}, "Boston College": {"elo": 1472.120588, "ls": 10.865089, "off": 3.594386, "def": 7.313846, "off_ppa": -0.007086, "def_ppa": 0.139439, "off_sr": 0.387133, "def_sr": 0.433898, "off_expl": 1.226882, "def_expl": 1.245627, "off_havoc": 0.185118, "def_havoc": 0.142355, "lat": 42.33065, "lon": -71.16616, "stadium": "Alumni Stadium (Chestnut Hill, MA)"}, "Bowling Green": {"elo": 1373.233318, "ls": -0.262748, "off": -2.329228, "def": 2.07701, "off_ppa": -0.026993, "def_ppa": 0.08861, "off_sr": 0.361111, "def_sr": 0.407377, "off_expl": 1.179436, "def_expl": 1.289309, "off_havoc": 0.185609, "def_havoc": 0.170584, "lat": 41.37477, "lon": -83.65132, "stadium": "Doyt L. Perry Stadium"}, "Buffalo": {"elo": 1536.011932, "ls": 0.506252, "off": -0.460266, "def": 0.974553, "off_ppa": 0.05002, "def_ppa": 0.062621, "off_sr": 0.373985, "def_sr": 0.396749, "off_expl": 1.245476, "def_expl": 1.184247, "off_havoc": 0.169774, "def_havoc": 0.159982, "lat": 42.88645, "lon": -78.87837, "stadium": "Broadview Stadium"}, "California": {"elo": 1459.402798, "ls": 13.683368, "off": 5.339355, "def": 8.386337, "off_ppa": 0.005163, "def_ppa": 0.153066, "off_sr": 0.379145, "def_sr": 0.41188, "off_expl": 1.223892, "def_expl": 1.335266, "off_havoc": 0.173389, "def_havoc": 0.133039, "lat": 37.87159, "lon": -122.27275, "stadium": "California Memorial Stadium"}, "Central Michigan": {"elo": 1462.379708, "ls": -0.041975, "off": -1.371487, "def": 1.338236, "off_ppa": 0.064107, "def_ppa": 0.079719, "off_sr": 0.401015, "def_sr": 0.426431, "off_expl": 1.1955, "def_expl": 1.097345, "off_havoc": 0.127943, "def_havoc": 0.147797, "lat": 43.59781, "lon": -84.76751, "stadium": "Kelly/Shorts Stadium"}, "Charlotte": {"elo": 1242.697973, "ls": -6.225455, "off": -3.185987, "def": -3.017803, "off_ppa": -0.05719, "def_ppa": 0.189422, "off_sr": 0.340605, "def_sr": 0.497855, "off_expl": 1.240186, "def_expl": 1.14569, "off_havoc": 0.188791, "def_havoc": 0.130196, "lat": 35.22709, "lon": -80.84313, "stadium": "Jerry Richardson Stadium"}, "Cincinnati": {"elo": 1555.505682, "ls": 19.749165, "off": 9.371786, "def": 10.419413, "off_ppa": 0.202821, "def_ppa": 0.192613, "off_sr": 0.467123, "def_sr": 0.457545, "off_expl": 1.322592, "def_expl": 1.262315, "off_havoc": 0.119703, "def_havoc": 0.145268, "lat": 39.12711, "lon": -84.51439, "stadium": "Nippert Stadium"}, "Clemson": {"elo": 1700.195809, "ls": 25.772499, "off": 9.96601, "def": 15.857853, "off_ppa": 0.00033, "def_ppa": 0.005875, "off_sr": 0.368241, "def_sr": 0.376005, "off_expl": 1.227782, "def_expl": 1.197784, "off_havoc": 0.175759, "def_havoc": 0.206761, "lat": 34.68344, "lon": -82.83737, "stadium": "Memorial Stadium (Clemson, SC)"}, "Coastal Carolina": {"elo": 1460.552811, "ls": 5.993617, "off": 4.063255, "def": 1.949055, "off_ppa": 0.027582, "def_ppa": 0.124094, "off_sr": 0.383513, "def_sr": 0.456568, "off_expl": 1.290649, "def_expl": 1.148445, "off_havoc": 0.192958, "def_havoc": 0.140905, "lat": 33.836, "lon": -79.04781, "stadium": "Brooks Stadium (SC)"}, "Colorado": {"elo": 1473.608289, "ls": 12.328269, "off": 6.220441, "def": 6.152827, "off_ppa": 0.07657, "def_ppa": 0.099732, "off_sr": 0.400983, "def_sr": 0.415356, "off_expl": 1.32576, "def_expl": 1.26266, "off_havoc": 0.172048, "def_havoc": 0.179726, "lat": 40.01499, "lon": -105.27055, "stadium": "Folsom Field"}, "Colorado State": {"elo": 1360.629816, "ls": 0.955136, "off": 1.010949, "def": -0.028423, "off_ppa": 0.171024, "def_ppa": 0.374672, "off_sr": 0.436045, "def_sr": 0.547277, "off_expl": 1.392297, "def_expl": 1.265615, "off_havoc": 0.158842, "def_havoc": 0.112516, "lat": 40.58526, "lon": -105.08442, "stadium": "Canvas Stadium"}, "Delaware": {"elo": 1506.968674, "ls": 1.438343, "off": 2.171875, "def": -0.726428, "off_ppa": 0.1444, "def_ppa": 0.136081, "off_sr": 0.439098, "def_sr": 0.424586, "off_expl": 1.260285, "def_expl": 1.34782, "off_havoc": 0.155683, "def_havoc": 0.159066, "lat": 39.68372, "lon": -75.74966, "stadium": "Delaware Stadium"}, "Duke": {"elo": 1657.692418, "ls": 17.982534, "off": 8.685523, "def": 9.339074, "off_ppa": 0.181138, "def_ppa": 0.025811, "off_sr": 0.418573, "def_sr": 0.391147, "off_expl": 1.313496, "def_expl": 1.16824, "off_havoc": 0.15567, "def_havoc": 0.161972, "lat": 35.99403, "lon": -78.89862, "stadium": "Wallace Wade Stadium"}, "East Carolina": {"elo": 1576.996659, "ls": 11.232528, "off": 4.021272, "def": 7.237913, "off_ppa": 0.035147, "def_ppa": -0.016171, "off_sr": 0.397301, "def_sr": 0.37249, "off_expl": 1.197045, "def_expl": 1.247058, "off_havoc": 0.165534, "def_havoc": 0.193341, "lat": 35.61266, "lon": -77.36635, "stadium": "Dowdy-Ficklen Stadium"}, "Eastern Michigan": {"elo": 1402.432442, "ls": -2.129494, "off": -1.041878, "def": -1.08086, "off_ppa": 0.018426, "def_ppa": 0.15026, "off_sr": 0.390189, "def_sr": 0.432252, "off_expl": 1.174513, "def_expl": 1.219775, "off_havoc": 0.153818, "def_havoc": 0.146247, "lat": 42.24115, "lon": -83.61299, "stadium": "Rynearson Stadium"}, "Florida": {"elo": 1654.278036, "ls": 23.787391, "off": 11.488341, "def": 12.3554, "off_ppa": 0.13284, "def_ppa": 0.045314, "off_sr": 0.435529, "def_sr": 0.41851, "off_expl": 1.168738, "def_expl": 1.178397, "off_havoc": 0.142643, "def_havoc": 0.180266, "lat": 29.65163, "lon": -82.32483, "stadium": "Ben Hill Griffin Stadium"}, "Florida Atlantic": {"elo": 1489.201883, "ls": 3.41096, "off": 2.76756, "def": 0.661526, "off_ppa": 0.169234, "def_ppa": 0.18988, "off_sr": 0.442717, "def_sr": 0.415163, "off_expl": 1.31706, "def_expl": 1.496125, "off_havoc": 0.142093, "def_havoc": 0.149197, "lat": 26.35869, "lon": -80.0831, "stadium": "Flagler Credit Union Stadium"}, "Florida International": {"elo": 1412.861279, "ls": -6.108844, "off": -4.271525, "def": -1.827826, "off_ppa": 0.061663, "def_ppa": 0.078339, "off_sr": 0.408551, "def_sr": 0.416434, "off_expl": 1.231489, "def_expl": 1.227826, "off_havoc": 0.156519, "def_havoc": 0.15539, "lat": 25.77427, "lon": -80.19366, "stadium": "Pitbull Stadium"}, "Florida State": {"elo": 1518.148745, "ls": 22.135862, "off": 10.099536, "def": 12.089105, "off_ppa": 0.132358, "def_ppa": 0.114821, "off_sr": 0.432647, "def_sr": 0.403304, "off_expl": 1.287854, "def_expl": 1.282817, "off_havoc": 0.147495, "def_havoc": 0.152943, "lat": 30.43826, "lon": -84.28073, "stadium": "Doak Campbell Stadium"}, "Fresno State": {"elo": 1560.477052, "ls": 14.675416, "off": 5.587335, "def": 9.109304, "off_ppa": 0.109763, "def_ppa": 0.079072, "off_sr": 0.396066, "def_sr": 0.430262, "off_expl": 1.3583, "def_expl": 1.163788, "off_havoc": 0.143685, "def_havoc": 0.152132, "lat": 36.74773, "lon": -119.77237, "stadium": "Valley Children's Stadium"}, "Georgia": {"elo": 1985.606968, "ls": 42.984868, "off": 20.778416, "def": 22.267332, "off_ppa": 0.307579, "def_ppa": -0.022071, "off_sr": 0.507463, "def_sr": 0.361259, "off_expl": 1.190649, "def_expl": 1.154989, "off_havoc": 0.119899, "def_havoc": 0.184949, "lat": 33.96095, "lon": -83.37794, "stadium": "Sanford Stadium"}, "Georgia Southern": {"elo": 1652.59034, "ls": 7.007714, "off": 4.447531, "def": 2.575744, "off_ppa": 0.214132, "def_ppa": -0.000273, "off_sr": 0.453188, "def_sr": 0.39045, "off_expl": 1.254513, "def_expl": 1.17694, "off_havoc": 0.13817, "def_havoc": 0.197605, "lat": 32.44879, "lon": -81.78317, "stadium": "Allen E. Paulson Stadium"}, "Georgia State": {"elo": 1391.119222, "ls": 2.993075, "off": 2.993477, "def": 0.018001, "off_ppa": 0.161849, "def_ppa": 0.136022, "off_sr": 0.428152, "def_sr": 0.419514, "off_expl": 1.307291, "def_expl": 1.240699, "off_havoc": 0.132683, "def_havoc": 0.166491, "lat": 33.749, "lon": -84.38798, "stadium": "Center Parc Stadium"}, "Georgia Tech": {"elo": 1513.310298, "ls": 14.674358, "off": 7.566842, "def": 7.153323, "off_ppa": 0.11497, "def_ppa": 0.212403, "off_sr": 0.42386, "def_sr": 0.455177, "off_expl": 1.228294, "def_expl": 1.227803, "off_havoc": 0.159852, "def_havoc": 0.134054, "lat": 33.749, "lon": -84.38798, "stadium": "Bobby Dodd Stadium"}, "Hawai'i": {"elo": 1420.862517, "ls": 0.846223, "off": -0.637438, "def": 1.508986, "off_ppa": 0.030222, "def_ppa": 0.118702, "off_sr": 0.403106, "def_sr": 0.412485, "off_expl": 1.141785, "def_expl": 1.201457, "off_havoc": 0.162774, "def_havoc": 0.14497, "lat": 21.30694, "lon": -157.85834, "stadium": "Clarence T.C. Ching Athletics Complex"}, "Houston": {"elo": 1658.949427, "ls": 18.541147, "off": 8.552226, "def": 10.023211, "off_ppa": 0.257557, "def_ppa": 0.143447, "off_sr": 0.498253, "def_sr": 0.425409, "off_expl": 1.192172, "def_expl": 1.306412, "off_havoc": 0.110655, "def_havoc": 0.178362, "lat": 29.76328, "lon": -95.36327, "stadium": "TDECU Stadium"}, "Illinois": {"elo": 1614.056363, "ls": 20.655119, "off": 7.783631, "def": 12.932758, "off_ppa": 0.140255, "def_ppa": 0.176694, "off_sr": 0.45712, "def_sr": 0.448038, "off_expl": 1.300161, "def_expl": 1.205885, "off_havoc": 0.139064, "def_havoc": 0.141335, "lat": 40.11642, "lon": -88.24338, "stadium": "Gies Memorial Stadium"}, "Indiana": {"elo": 1879.256745, "ls": 26.283994, "off": 12.739359, "def": 13.603224, "off_ppa": 0.276975, "def_ppa": -0.051126, "off_sr": 0.447996, "def_sr": 0.337461, "off_expl": 1.333804, "def_expl": 1.345713, "off_havoc": 0.128593, "def_havoc": 0.202226, "lat": 39.16533, "lon": -86.52639, "stadium": "Memorial Stadium (Bloomington, IN)"}, "Iowa": {"elo": 1792.390334, "ls": 26.528141, "off": 7.054864, "def": 19.534349, "off_ppa": 0.124969, "def_ppa": -0.073071, "off_sr": 0.450761, "def_sr": 0.357843, "off_expl": 1.137849, "def_expl": 1.098792, "off_havoc": 0.125439, "def_havoc": 0.172879, "lat": 41.66113, "lon": -91.53017, "stadium": "Kinnick Stadium"}, "Iowa State": {"elo": 1609.515109, "ls": 24.287355, "off": 9.938708, "def": 14.39351, "off_ppa": 0.139524, "def_ppa": 0.118994, "off_sr": 0.405836, "def_sr": 0.433055, "off_expl": 1.331622, "def_expl": 1.235899, "off_havoc": 0.16341, "def_havoc": 0.149111, "lat": 42.03471, "lon": -93.61994, "stadium": "Jack Trice Stadium"}, "Jacksonville State": {"elo": 1634.827578, "ls": 8.596523, "off": 3.795614, "def": 4.807706, "off_ppa": 0.148841, "def_ppa": 0.043715, "off_sr": 0.459376, "def_sr": 0.410298, "off_expl": 1.198145, "def_expl": 1.143123, "off_havoc": 0.139012, "def_havoc": 0.159093, "lat": 33.81382, "lon": -85.7613, "stadium": "AmFirst Stadium"}, "James Madison": {"elo": 1747.96188, "ls": 21.903104, "off": 11.508865, "def": 10.409911, "off_ppa": 0.249134, "def_ppa": -0.033614, "off_sr": 0.476977, "def_sr": 0.354359, "off_expl": 1.215418, "def_expl": 1.284937, "off_havoc": 0.11508, "def_havoc": 0.165477, "lat": 38.44957, "lon": -78.86892, "stadium": "Bridgeforth Stadium"}, "Kansas": {"elo": 1501.69807, "ls": 17.984926, "off": 11.923556, "def": 6.104167, "off_ppa": 0.154376, "def_ppa": 0.065267, "off_sr": 0.439246, "def_sr": 0.380182, "off_expl": 1.305098, "def_expl": 1.305704, "off_havoc": 0.147877, "def_havoc": 0.185355, "lat": 38.97167, "lon": -95.23525, "stadium": "David Booth Kansas Memorial Stadium"}, "Kansas State": {"elo": 1536.305122, "ls": 25.946471, "off": 12.611156, "def": 13.383147, "off_ppa": 0.114514, "def_ppa": 0.125784, "off_sr": 0.433581, "def_sr": 0.378892, "off_expl": 1.234855, "def_expl": 1.451598, "off_havoc": 0.146888, "def_havoc": 0.174225, "lat": 39.18361, "lon": -96.57167, "stadium": "Bill Snyder Family Stadium"}, "Kennesaw State": {"elo": 1510.868773, "ls": -2.154134, "off": -2.788927, "def": 0.63821, "off_ppa": 0.107434, "def_ppa": 0.099602, "off_sr": 0.420525, "def_sr": 0.419853, "off_expl": 1.202196, "def_expl": 1.17161, "off_havoc": 0.134078, "def_havoc": 0.147021, "lat": 34.02343, "lon": -84.61549, "stadium": "Walens Family Field at Fifth Third Stadium"}, "Kent State": {"elo": 1287.461581, "ls": -8.538584, "off": -3.018712, "def": -5.517758, "off_ppa": -0.075313, "def_ppa": 0.110129, "off_sr": 0.3305, "def_sr": 0.428377, "off_expl": 1.337361, "def_expl": 1.238716, "off_havoc": 0.186503, "def_havoc": 0.151766, "lat": 41.15367, "lon": -81.35789, "stadium": "Zoeller Field at Dix Stadium"}, "Kentucky": {"elo": 1614.836541, "ls": 21.587125, "off": 7.803821, "def": 13.843047, "off_ppa": 0.114652, "def_ppa": 0.111128, "off_sr": 0.468661, "def_sr": 0.443969, "off_expl": 1.063689, "def_expl": 1.235941, "off_havoc": 0.152532, "def_havoc": 0.158725, "lat": 37.98869, "lon": -84.47772, "stadium": "Kroger Field"}, "LSU": {"elo": 1699.759294, "ls": 27.802065, "off": 14.32305, "def": 13.538291, "off_ppa": 0.158487, "def_ppa": -0.078565, "off_sr": 0.457465, "def_sr": 0.351566, "off_expl": 1.203518, "def_expl": 1.172531, "off_havoc": 0.159077, "def_havoc": 0.213499, "lat": 30.44332, "lon": -91.18747, "stadium": "Tiger Stadium (LA)"}, "Liberty": {"elo": 1610.124802, "ls": 10.634554, "off": 5.251735, "def": 5.398394, "off_ppa": 0.234787, "def_ppa": 0.034932, "off_sr": 0.502646, "def_sr": 0.380147, "off_expl": 1.194941, "def_expl": 1.312064, "off_havoc": 0.129787, "def_havoc": 0.168746, "lat": 37.41375, "lon": -79.14225, "stadium": "Williams Stadium (VA)"}, "Louisiana": {"elo": 1596.292161, "ls": 9.030994, "off": 4.022773, "def": 5.024319, "off_ppa": 0.166961, "def_ppa": -0.010304, "off_sr": 0.452153, "def_sr": 0.420081, "off_expl": 1.198462, "def_expl": 1.116336, "off_havoc": 0.129866, "def_havoc": 0.170713, "lat": 30.22409, "lon": -92.01984, "stadium": "Our Lady of Lourdes Stadium"}, "Louisiana Tech": {"elo": 1559.374351, "ls": 3.361283, "off": 1.801423, "def": 1.571947, "off_ppa": 0.118403, "def_ppa": -0.018817, "off_sr": 0.413167, "def_sr": 0.379388, "off_expl": 1.257524, "def_expl": 1.28521, "off_havoc": 0.160879, "def_havoc": 0.210031, "lat": 32.52321, "lon": -92.63793, "stadium": "Joe Aillet Stadium"}, "Louisville": {"elo": 1719.605522, "ls": 26.199259, "off": 13.333048, "def": 12.917758, "off_ppa": 0.24275, "def_ppa": -0.002671, "off_sr": 0.482265, "def_sr": 0.371347, "off_expl": 1.283562, "def_expl": 1.230734, "off_havoc": 0.152027, "def_havoc": 0.171948, "lat": 38.25424, "lon": -85.75941, "stadium": "L&N Federal Credit Union Stadium"}, "Marshall": {"elo": 1569.129308, "ls": 9.111601, "off": 3.153498, "def": 5.970655, "off_ppa": 0.065885, "def_ppa": 0.167695, "off_sr": 0.428176, "def_sr": 0.428174, "off_expl": 1.132988, "def_expl": 1.333668, "off_havoc": 0.15179, "def_havoc": 0.154431, "lat": 38.41925, "lon": -82.44515, "stadium": "Joan C. Edwards Stadium"}, "Maryland": {"elo": 1445.754408, "ls": 16.946937, "off": 9.002423, "def": 8.004723, "off_ppa": 0.085312, "def_ppa": 0.085328, "off_sr": 0.399596, "def_sr": 0.416989, "off_expl": 1.282859, "def_expl": 1.233645, "off_havoc": 0.144982, "def_havoc": 0.158554, "lat": 38.98067, "lon": -76.93692, "stadium": "SECU Stadium"}, "Massachusetts": {"elo": 1273.01349, "ls": -13.519521, "off": -6.90957, "def": -6.60016, "off_ppa": 0.052427, "def_ppa": 0.076637, "off_sr": 0.390761, "def_sr": 0.405913, "off_expl": 1.22377, "def_expl": 1.178691, "off_havoc": 0.172671, "def_havoc": 0.13644, "lat": 42.36723, "lon": -72.51852, "stadium": "Warren McGuirk Alumni Stadium"}, "Memphis": {"elo": 1641.289082, "ls": 16.244148, "off": 11.193649, "def": 5.080381, "off_ppa": 0.229859, "def_ppa": 0.100024, "off_sr": 0.478728, "def_sr": 0.392488, "off_expl": 1.301671, "def_expl": 1.360008, "off_havoc": 0.139427, "def_havoc": 0.163969, "lat": 35.14953, "lon": -90.04898, "stadium": "Simmons Bank Liberty Stadium"}, "Miami": {"elo": 1817.239662, "ls": 26.215006, "off": 14.045053, "def": 12.218699, "off_ppa": 0.310712, "def_ppa": 0.040165, "off_sr": 0.499372, "def_sr": 0.373891, "off_expl": 1.266099, "def_expl": 1.275368, "off_havoc": 0.099839, "def_havoc": 0.161994, "lat": 25.94204, "lon": -80.2456, "stadium": "Hard Rock Stadium"}, "Miami (OH)": {"elo": 1590.960352, "ls": 6.906447, "off": -0.436384, "def": 7.351086, "off_ppa": 0.138835, "def_ppa": 0.072687, "off_sr": 0.404084, "def_sr": 0.406728, "off_expl": 1.361205, "def_expl": 1.207907, "off_havoc": 0.145649, "def_havoc": 0.152437, "lat": 39.507, "lon": -84.74523, "stadium": "Yager Stadium"}, "Michigan": {"elo": 1719.502634, "ls": 33.805487, "off": 14.19214, "def": 19.679536, "off_ppa": 0.011861, "def_ppa": -0.004797, "off_sr": 0.386686, "def_sr": 0.368154, "off_expl": 1.194374, "def_expl": 1.234277, "off_havoc": 0.175878, "def_havoc": 0.158067, "lat": 42.27756, "lon": -83.74088, "stadium": "Michigan Stadium"}, "Michigan State": {"elo": 1482.609981, "ls": 15.29371, "off": 5.923714, "def": 9.427897, "off_ppa": -0.008138, "def_ppa": 0.143576, "off_sr": 0.416073, "def_sr": 0.420774, "off_expl": 1.092252, "def_expl": 1.31388, "off_havoc": 0.169089, "def_havoc": 0.156164, "lat": 42.73698, "lon": -84.48387, "stadium": "Spartan Stadium"}, "Middle Tennessee": {"elo": 1415.989796, "ls": 0.115078, "off": 0.092517, "def": 0.031367, "off_ppa": 0.123974, "def_ppa": 0.158726, "off_sr": 0.416655, "def_sr": 0.466666, "off_expl": 1.298832, "def_expl": 1.208036, "off_havoc": 0.160044, "def_havoc": 0.120018, "lat": 35.84562, "lon": -86.39027, "stadium": "Johnny \"Red\" Floyd Stadium"}, "Minnesota": {"elo": 1602.851528, "ls": 20.271913, "off": 6.201599, "def": 14.128308, "off_ppa": 0.02308, "def_ppa": 0.073512, "off_sr": 0.359527, "def_sr": 0.388706, "off_expl": 1.261839, "def_expl": 1.300964, "off_havoc": 0.174372, "def_havoc": 0.189795, "lat": 44.97997, "lon": -93.26384, "stadium": "Huntington Bank Stadium"}, "Mississippi State": {"elo": 1493.306042, "ls": 18.516907, "off": 9.687942, "def": 8.887112, "off_ppa": 0.075776, "def_ppa": 0.135455, "off_sr": 0.417768, "def_sr": 0.425485, "off_expl": 1.241171, "def_expl": 1.185369, "off_havoc": 0.183063, "def_havoc": 0.156447, "lat": 33.45049, "lon": -88.81961, "stadium": "Davis Wade Stadium"}, "Missouri": {"elo": 1688.007709, "ls": 23.510616, "off": 11.004004, "def": 12.564783, "off_ppa": 0.167346, "def_ppa": 0.041402, "off_sr": 0.40913, "def_sr": 0.39188, "off_expl": 1.349995, "def_expl": 1.25981, "off_havoc": 0.154505, "def_havoc": 0.191659, "lat": 38.95171, "lon": -92.33407, "stadium": "Memorial Stadium"}, "Missouri State": {"elo": 1414.460797, "ls": 0.047655, "off": 0.266814, "def": -0.214794, "off_ppa": 0.060062, "def_ppa": 0.200946, "off_sr": 0.38742, "def_sr": 0.450474, "off_expl": 1.284279, "def_expl": 1.24715, "off_havoc": 0.18372, "def_havoc": 0.149437, "lat": 37.21533, "lon": -93.29824, "stadium": "Robert W. Plaster Stadium"}, "NC State": {"elo": 1564.323483, "ls": 18.436365, "off": 7.57112, "def": 10.915332, "off_ppa": 0.148915, "def_ppa": 0.134073, "off_sr": 0.43072, "def_sr": 0.416966, "off_expl": 1.224412, "def_expl": 1.296605, "off_havoc": 0.146512, "def_havoc": 0.152942, "lat": 35.7721, "lon": -78.63861, "stadium": "Carter-Finley Stadium"}, "Navy": {"elo": 1587.580405, "ls": 9.970676, "off": 2.508736, "def": 7.491822, "off_ppa": 0.207718, "def_ppa": 0.189809, "off_sr": 0.474, "def_sr": 0.412645, "off_expl": 1.228959, "def_expl": 1.413076, "off_havoc": 0.120285, "def_havoc": 0.124191, "lat": 38.97859, "lon": -76.49184, "stadium": "Navy-Marine Corps Memorial Stadium"}, "Nebraska": {"elo": 1596.834858, "ls": 20.745973, "off": 7.58472, "def": 13.221609, "off_ppa": 0.161712, "def_ppa": 0.034303, "off_sr": 0.455087, "def_sr": 0.373274, "off_expl": 1.212774, "def_expl": 1.308944, "off_havoc": 0.138476, "def_havoc": 0.182877, "lat": 40.8, "lon": -96.66696, "stadium": "Memorial Stadium (Lincoln, NE)"}, "Nevada": {"elo": 1376.293293, "ls": 2.968021, "off": -0.589595, "def": 3.57813, "off_ppa": -0.001655, "def_ppa": 0.075229, "off_sr": 0.360216, "def_sr": 0.388336, "off_expl": 1.293631, "def_expl": 1.185825, "off_havoc": 0.169366, "def_havoc": 0.168786, "lat": 39.52963, "lon": -119.8138, "stadium": "Mackay Stadium"}, "New Mexico": {"elo": 1635.671271, "ls": 4.541982, "off": 1.291512, "def": 3.268823, "off_ppa": 0.105952, "def_ppa": -0.094598, "off_sr": 0.413468, "def_sr": 0.319022, "off_expl": 1.289013, "def_expl": 1.419042, "off_havoc": 0.142731, "def_havoc": 0.226612, "lat": 35.08449, "lon": -106.65114, "stadium": "University Stadium (NM)"}, "New Mexico State": {"elo": 1325.803276, "ls": -3.531291, "off": -2.189045, "def": -1.333104, "off_ppa": -0.00944, "def_ppa": 0.114348, "off_sr": 0.389723, "def_sr": 0.425912, "off_expl": 1.315187, "def_expl": 1.269346, "off_havoc": 0.176599, "def_havoc": 0.150047, "lat": 32.31232, "lon": -106.77834, "stadium": "Aggie Memorial Stadium"}, "North Carolina": {"elo": 1555.781491, "ls": 17.746425, "off": 10.562232, "def": 7.231014, "off_ppa": 0.133399, "def_ppa": 0.095474, "off_sr": 0.448241, "def_sr": 0.437057, "off_expl": 1.180448, "def_expl": 1.109559, "off_havoc": 0.151479, "def_havoc": 0.121966, "lat": 35.9132, "lon": -79.05584, "stadium": "Kenan Stadium"}, "North Dakota State": {"elo": 1566.127976, "ls": 14.920172, "off": 3.47494, "def": 11.44515, "off_ppa": 0.101181, "def_ppa": -0.123305, "off_sr": 0.390728, "def_sr": 0.358308, "off_expl": 1.350009, "def_expl": 1.151415, "off_havoc": 0.149255, "def_havoc": 0.199181, "lat": 46.87719, "lon": -96.7898, "stadium": "Fargodome"}, "North Texas": {"elo": 1627.056758, "ls": 10.687058, "off": 10.702213, "def": 0.001789, "off_ppa": 0.259785, "def_ppa": 0.06519, "off_sr": 0.474471, "def_sr": 0.406489, "off_expl": 1.316938, "def_expl": 1.298819, "off_havoc": 0.116299, "def_havoc": 0.16702, "lat": 33.21484, "lon": -97.13307, "stadium": "DATCU Stadium"}, "Northern Illinois": {"elo": 1287.686719, "ls": 0.588997, "off": -0.526816, "def": 1.128023, "off_ppa": -0.049316, "def_ppa": 0.204334, "off_sr": 0.383796, "def_sr": 0.467463, "off_expl": 1.226471, "def_expl": 1.247617, "off_havoc": 0.171751, "def_havoc": 0.113371, "lat": 41.92947, "lon": -88.75036, "stadium": "Huskie Stadium"}, "Northwestern": {"elo": 1584.246834, "ls": 14.03972, "off": 3.409105, "def": 10.684581, "off_ppa": 0.209995, "def_ppa": 0.074892, "off_sr": 0.457123, "def_sr": 0.440674, "off_expl": 1.262435, "def_expl": 1.152402, "off_havoc": 0.164205, "def_havoc": 0.15925, "lat": 42.04114, "lon": -87.69006, "stadium": "Ryan Field (1926)"}, "Notre Dame": {"elo": 1912.048024, "ls": 36.725439, "off": 18.556307, "def": 18.226612, "off_ppa": 0.339602, "def_ppa": -0.070785, "off_sr": 0.500759, "def_sr": 0.356169, "off_expl": 1.280613, "def_expl": 1.23836, "off_havoc": 0.099826, "def_havoc": 0.19414, "lat": 41.70019, "lon": -86.23793, "stadium": "Notre Dame Stadium"}, "Ohio": {"elo": 1642.445034, "ls": 6.665768, "off": 1.959399, "def": 4.716609, "off_ppa": 0.179801, "def_ppa": 0.071399, "off_sr": 0.450084, "def_sr": 0.399846, "off_expl": 1.21688, "def_expl": 1.28558, "off_havoc": 0.14389, "def_havoc": 0.167643, "lat": 39.32924, "lon": -82.10126, "stadium": "Peden Stadium"}, "Ohio State": {"elo": 1889.511943, "ls": 41.921847, "off": 20.9781, "def": 21.00758, "off_ppa": 0.269182, "def_ppa": -0.040697, "off_sr": 0.494524, "def_sr": 0.345487, "off_expl": 1.254709, "def_expl": 1.23502, "off_havoc": 0.129858, "def_havoc": 0.18338, "lat": 39.96118, "lon": -82.99879, "stadium": "Ohio Stadium"}, "Oklahoma": {"elo": 1755.822252, "ls": 28.941648, "off": 14.095492, "def": 14.902946, "off_ppa": 0.060643, "def_ppa": -0.078934, "off_sr": 0.410568, "def_sr": 0.338553, "off_expl": 1.139461, "def_expl": 1.292441, "off_havoc": 0.153885, "def_havoc": 0.20286, "lat": 35.22257, "lon": -97.43948, "stadium": "Memorial Stadium (Norman, OK)"}, "Oklahoma State": {"elo": 1518.820993, "ls": 18.998727, "off": 10.76563, "def": 8.279448, "off_ppa": 0.180555, "def_ppa": 0.133976, "off_sr": 0.464451, "def_sr": 0.41161, "off_expl": 1.221918, "def_expl": 1.357588, "off_havoc": 0.145872, "def_havoc": 0.150977, "lat": 36.11561, "lon": -97.05837, "stadium": "Boone Pickens Stadium"}, "Old Dominion": {"elo": 1475.004294, "ls": 5.526867, "off": 0.126322, "def": 5.417575, "off_ppa": -0.074461, "def_ppa": -0.038864, "off_sr": 0.363909, "def_sr": 0.370472, "off_expl": 1.221697, "def_expl": 1.146166, "off_havoc": 0.229729, "def_havoc": 0.178065, "lat": 36.84681, "lon": -76.28522, "stadium": "S.B. Ballard Stadium"}, "Ole Miss": {"elo": 1812.019364, "ls": 32.766027, "off": 17.901123, "def": 14.925996, "off_ppa": 0.222975, "def_ppa": 0.083373, "off_sr": 0.493022, "def_sr": 0.396061, "off_expl": 1.19829, "def_expl": 1.382532, "off_havoc": 0.136905, "def_havoc": 0.184823, "lat": 34.3665, "lon": -89.51925, "stadium": "Vaught-Hemingway Stadium"}, "Oregon": {"elo": 1855.857094, "ls": 34.776822, "off": 19.246434, "def": 15.583781, "off_ppa": 0.171882, "def_ppa": -0.036076, "off_sr": 0.42949, "def_sr": 0.361806, "off_expl": 1.300712, "def_expl": 1.248536, "off_havoc": 0.147159, "def_havoc": 0.180026, "lat": 44.05207, "lon": -123.08675, "stadium": "Autzen Stadium"}, "Oregon State": {"elo": 1510.6785, "ls": 18.396321, "off": 9.260983, "def": 9.171617, "off_ppa": 0.221446, "def_ppa": 0.130907, "off_sr": 0.479889, "def_sr": 0.413428, "off_expl": 1.245627, "def_expl": 1.247981, "off_havoc": 0.132019, "def_havoc": 0.156937, "lat": 44.56457, "lon": -123.26204, "stadium": "Reser Stadium"}, "Penn State": {"elo": 1713.600563, "ls": 32.691096, "off": 14.458358, "def": 18.293236, "off_ppa": 0.164682, "def_ppa": 0.03424, "off_sr": 0.421585, "def_sr": 0.375915, "off_expl": 1.275097, "def_expl": 1.26904, "off_havoc": 0.131523, "def_havoc": 0.185522, "lat": 40.80201, "lon": -77.85639, "stadium": "Beaver Stadium"}, "Pittsburgh": {"elo": 1531.167693, "ls": 20.227101, "off": 10.811244, "def": 9.462983, "off_ppa": 0.062532, "def_ppa": -0.02156, "off_sr": 0.401076, "def_sr": 0.340957, "off_expl": 1.251751, "def_expl": 1.412637, "off_havoc": 0.154038, "def_havoc": 0.189809, "lat": 40.44062, "lon": -79.99589, "stadium": "Acrisure Stadium"}, "Purdue": {"elo": 1380.978674, "ls": 13.545348, "off": 7.882092, "def": 5.721306, "off_ppa": 0.092474, "def_ppa": 0.282086, "off_sr": 0.412196, "def_sr": 0.46859, "off_expl": 1.287884, "def_expl": 1.43174, "off_havoc": 0.152495, "def_havoc": 0.135687, "lat": 40.42587, "lon": -86.90807, "stadium": "Ross-Ade Stadium"}, "Rice": {"elo": 1342.066204, "ls": -2.167836, "off": -2.224892, "def": 0.080284, "off_ppa": 0.025326, "def_ppa": 0.194416, "off_sr": 0.400876, "def_sr": 0.425022, "off_expl": 1.238982, "def_expl": 1.381245, "off_havoc": 0.162805, "def_havoc": 0.148915, "lat": 29.76328, "lon": -95.36327, "stadium": "First Community Stadium"}, "Rutgers": {"elo": 1434.676743, "ls": 13.335721, "off": 5.736619, "def": 7.653892, "off_ppa": 0.063635, "def_ppa": 0.219426, "off_sr": 0.396244, "def_sr": 0.461527, "off_expl": 1.379285, "def_expl": 1.300009, "off_havoc": 0.181624, "def_havoc": 0.129519, "lat": 40.49927, "lon": -74.39904, "stadium": "SHI Stadium"}, "SMU": {"elo": 1700.951411, "ls": 23.824687, "off": 14.557726, "def": 9.300336, "off_ppa": 0.19767, "def_ppa": 0.10995, "off_sr": 0.456311, "def_sr": 0.423766, "off_expl": 1.318739, "def_expl": 1.231925, "off_havoc": 0.148669, "def_havoc": 0.164181, "lat": 32.78306, "lon": -96.80667, "stadium": "Gerald J. Ford Stadium"}, "Sacramento State": {"elo": 1347.503251, "ls": -7.537268, "off": -6.005299, "def": -1.545998, "off_ppa": -0.044804, "def_ppa": 0.076275, "off_sr": 0.360575, "def_sr": 0.394834, "off_expl": 1.175251, "def_expl": 1.30507, "off_havoc": 0.169158, "def_havoc": 0.120156, "lat": 38.58157, "lon": -121.4944, "stadium": "Hornet Stadium"}, "Sam Houston": {"elo": 1274.089198, "ls": -3.059174, "off": -5.159597, "def": 2.108268, "off_ppa": -0.05593, "def_ppa": 0.123921, "off_sr": 0.353211, "def_sr": 0.425958, "off_expl": 1.316078, "def_expl": 1.247572, "off_havoc": 0.215412, "def_havoc": 0.178661, "lat": 30.72353, "lon": -95.55078, "stadium": "Elliott T. Bowers Stadium"}, "San Diego State": {"elo": 1506.865797, "ls": 8.900871, "off": 0.664225, "def": 8.262328, "off_ppa": 0.022907, "def_ppa": 0.055958, "off_sr": 0.379901, "def_sr": 0.441883, "off_expl": 1.202536, "def_expl": 1.093605, "off_havoc": 0.159117, "def_havoc": 0.122267, "lat": 32.71571, "lon": -117.16472, "stadium": "Snapdragon Stadium"}, "San Jos\u00e9 State": {"elo": 1403.462093, "ls": 5.723285, "off": 1.455745, "def": 4.290668, "off_ppa": 0.048166, "def_ppa": 0.074316, "off_sr": 0.375127, "def_sr": 0.435409, "off_expl": 1.226837, "def_expl": 1.164835, "off_havoc": 0.170962, "def_havoc": 0.137805, "lat": 37.33939, "lon": -121.89496, "stadium": "CEFCU Stadium"}, "South Alabama": {"elo": 1538.861086, "ls": 8.694489, "off": 4.665778, "def": 4.043284, "off_ppa": 0.171621, "def_ppa": 0.198341, "off_sr": 0.418128, "def_sr": 0.458916, "off_expl": 1.324821, "def_expl": 1.339749, "off_havoc": 0.147932, "def_havoc": 0.149449, "lat": 30.69436, "lon": -88.04305, "stadium": "Hancock Whitney Stadium"}, "South Carolina": {"elo": 1603.894856, "ls": 22.515221, "off": 9.797133, "def": 12.777368, "off_ppa": 0.114229, "def_ppa": 0.115555, "off_sr": 0.420521, "def_sr": 0.413503, "off_expl": 1.25979, "def_expl": 1.213216, "off_havoc": 0.160578, "def_havoc": 0.133919, "lat": 34.00071, "lon": -81.03481, "stadium": "Williams-Brice Stadium"}, "South Florida": {"elo": 1553.432045, "ls": 8.622923, "off": 6.771482, "def": 1.87627, "off_ppa": 0.128343, "def_ppa": 0.07251, "off_sr": 0.44571, "def_sr": 0.400966, "off_expl": 1.162148, "def_expl": 1.209438, "off_havoc": 0.14702, "def_havoc": 0.165773, "lat": 27.94752, "lon": -82.45843, "stadium": "Raymond James Stadium"}, "Southern Miss": {"elo": 1400.234951, "ls": -3.194314, "off": -2.141951, "def": -1.035538, "off_ppa": 0.040113, "def_ppa": 0.124941, "off_sr": 0.397559, "def_sr": 0.431077, "off_expl": 1.283153, "def_expl": 1.213768, "off_havoc": 0.14746, "def_havoc": 0.157952, "lat": 31.32712, "lon": -89.29034, "stadium": "M. M. Roberts Stadium"}, "Stanford": {"elo": 1500.166017, "ls": 7.174607, "off": 3.37053, "def": 3.847998, "off_ppa": 0.088837, "def_ppa": 0.251261, "off_sr": 0.390339, "def_sr": 0.460735, "off_expl": 1.268212, "def_expl": 1.336597, "off_havoc": 0.141634, "def_havoc": 0.12699, "lat": 37.42411, "lon": -122.16608, "stadium": "Stanford Stadium"}, "Syracuse": {"elo": 1485.651944, "ls": 12.945122, "off": 6.099569, "def": 6.88979, "off_ppa": 0.059481, "def_ppa": 0.155887, "off_sr": 0.414942, "def_sr": 0.419977, "off_expl": 1.239985, "def_expl": 1.335588, "off_havoc": 0.156102, "def_havoc": 0.162604, "lat": 43.04812, "lon": -76.14742, "stadium": "JMA Wireless Dome"}, "TCU": {"elo": 1632.510865, "ls": 23.328475, "off": 12.83421, "def": 10.538626, "off_ppa": 0.086944, "def_ppa": 0.029782, "off_sr": 0.416327, "def_sr": 0.380156, "off_expl": 1.256727, "def_expl": 1.232652, "off_havoc": 0.157856, "def_havoc": 0.157011, "lat": 32.72541, "lon": -97.32085, "stadium": "Amon G. Carter Stadium"}, "Temple": {"elo": 1329.234275, "ls": -3.014263, "off": -2.070527, "def": -0.913441, "off_ppa": 0.128297, "def_ppa": 0.177477, "off_sr": 0.41546, "def_sr": 0.470404, "off_expl": 1.251354, "def_expl": 1.152476, "off_havoc": 0.129518, "def_havoc": 0.117213, "lat": 39.95238, "lon": -75.16362, "stadium": "Lincoln Financial Field"}, "Tennessee": {"elo": 1801.067516, "ls": 33.960416, "off": 19.706407, "def": 14.313631, "off_ppa": 0.16047, "def_ppa": -0.093438, "off_sr": 0.454542, "def_sr": 0.367585, "off_expl": 1.122924, "def_expl": 1.115155, "off_havoc": 0.142893, "def_havoc": 0.212929, "lat": 35.96064, "lon": -83.92074, "stadium": "Neyland Stadium"}, "Texas": {"elo": 1867.904337, "ls": 34.408906, "off": 16.557115, "def": 17.911371, "off_ppa": 0.06808, "def_ppa": -0.025284, "off_sr": 0.4097, "def_sr": 0.353342, "off_expl": 1.23927, "def_expl": 1.101676, "off_havoc": 0.186898, "def_havoc": 0.184057, "lat": 30.26715, "lon": -97.74306, "stadium": "DKR-Texas Memorial Stadium"}, "Texas A&M": {"elo": 1606.376558, "ls": 26.846887, "off": 10.336422, "def": 16.573253, "off_ppa": 0.016671, "def_ppa": 0.021849, "off_sr": 0.397002, "def_sr": 0.362183, "off_expl": 1.125105, "def_expl": 1.226573, "off_havoc": 0.146165, "def_havoc": 0.166312, "lat": 30.62798, "lon": -96.33441, "stadium": "Kyle Field"}, "Texas State": {"elo": 1593.107579, "ls": 7.731722, "off": 7.029751, "def": 0.720898, "off_ppa": 0.270463, "def_ppa": 0.113055, "off_sr": 0.49105, "def_sr": 0.419853, "off_expl": 1.292713, "def_expl": 1.271134, "off_havoc": 0.122743, "def_havoc": 0.141992, "lat": 29.88327, "lon": -97.94139, "stadium": "UFCU Stadium"}, "Texas Tech": {"elo": 1790.190015, "ls": 26.443054, "off": 15.660755, "def": 10.827826, "off_ppa": 0.197249, "def_ppa": -0.041003, "off_sr": 0.43802, "def_sr": 0.361084, "off_expl": 1.35707, "def_expl": 1.34174, "off_havoc": 0.168295, "def_havoc": 0.187346, "lat": 33.57786, "lon": -101.85517, "stadium": "Galaxy Stadium"}, "Toledo": {"elo": 1646.320021, "ls": 10.851497, "off": 4.654245, "def": 6.209534, "off_ppa": 0.153048, "def_ppa": -0.103756, "off_sr": 0.418796, "def_sr": 0.321295, "off_expl": 1.294665, "def_expl": 1.341377, "off_havoc": 0.139614, "def_havoc": 0.208424, "lat": 41.66394, "lon": -83.55521, "stadium": "Glass Bowl"}, "Troy": {"elo": 1463.06677, "ls": 6.879568, "off": -0.887579, "def": 7.783234, "off_ppa": -0.052703, "def_ppa": 0.087527, "off_sr": 0.357704, "def_sr": 0.392166, "off_expl": 1.237567, "def_expl": 1.32195, "off_havoc": 0.190707, "def_havoc": 0.16793, "lat": 31.80877, "lon": -85.96995, "stadium": "Veterans Memorial Stadium (AL)"}, "Tulane": {"elo": 1623.230526, "ls": 14.91663, "off": 6.137425, "def": 8.810513, "off_ppa": 0.089239, "def_ppa": 0.129063, "off_sr": 0.381082, "def_sr": 0.438998, "off_expl": 1.395526, "def_expl": 1.197856, "off_havoc": 0.17636, "def_havoc": 0.146988, "lat": 29.95465, "lon": -90.07507, "stadium": "Yulman Stadium"}, "Tulsa": {"elo": 1441.980501, "ls": 4.29635, "off": 3.231704, "def": 1.088789, "off_ppa": 0.168927, "def_ppa": 0.036352, "off_sr": 0.420335, "def_sr": 0.3913, "off_expl": 1.341361, "def_expl": 1.250947, "off_havoc": 0.164471, "def_havoc": 0.134888, "lat": 36.15398, "lon": -95.99277, "stadium": "H. A. Chapman Stadium"}, "UAB": {"elo": 1445.642195, "ls": 4.622956, "off": 2.42651, "def": 2.21586, "off_ppa": 0.016352, "def_ppa": 0.044314, "off_sr": 0.404468, "def_sr": 0.410867, "off_expl": 1.196281, "def_expl": 1.111587, "off_havoc": 0.177794, "def_havoc": 0.134463, "lat": 33.52066, "lon": -86.80249, "stadium": "Protective Stadium"}, "UCF": {"elo": 1490.248977, "ls": 18.94242, "off": 8.979706, "def": 10.003624, "off_ppa": 0.090659, "def_ppa": 0.071111, "off_sr": 0.410866, "def_sr": 0.417888, "off_expl": 1.299318, "def_expl": 1.143815, "off_havoc": 0.177823, "def_havoc": 0.145469, "lat": 28.53834, "lon": -81.37924, "stadium": "Acrisure Bounce House"}, "UCLA": {"elo": 1629.882173, "ls": 21.584468, "off": 9.968427, "def": 11.668643, "off_ppa": 0.072184, "def_ppa": -0.058774, "off_sr": 0.419641, "def_sr": 0.373812, "off_expl": 1.20921, "def_expl": 1.130174, "off_havoc": 0.16661, "def_havoc": 0.176238, "lat": 34.14778, "lon": -118.14452, "stadium": "Rose Bowl"}, "UConn": {"elo": 1578.082659, "ls": 2.862573, "off": 1.380771, "def": 1.505999, "off_ppa": 0.232166, "def_ppa": 0.105558, "off_sr": 0.457645, "def_sr": 0.436085, "off_expl": 1.362627, "def_expl": 1.129544, "off_havoc": 0.129287, "def_havoc": 0.14565, "lat": 41.78232, "lon": -72.61203, "stadium": "Pratt & Whitney Stadium"}, "UL Monroe": {"elo": 1274.044593, "ls": -5.861361, "off": -4.05287, "def": -1.795817, "off_ppa": 0.006363, "def_ppa": 0.182877, "off_sr": 0.401686, "def_sr": 0.445283, "off_expl": 1.166184, "def_expl": 1.189158, "off_havoc": 0.173011, "def_havoc": 0.136269, "lat": 32.50931, "lon": -92.1193, "stadium": "Malone Stadium"}, "UNLV": {"elo": 1631.273726, "ls": 11.208795, "off": 6.950935, "def": 4.277902, "off_ppa": 0.143008, "def_ppa": 0.095969, "off_sr": 0.413331, "def_sr": 0.411675, "off_expl": 1.353465, "def_expl": 1.276907, "off_havoc": 0.156521, "def_havoc": 0.149826, "lat": 36.17497, "lon": -115.13722, "stadium": "Allegiant Stadium"}, "USC": {"elo": 1768.677443, "ls": 27.717995, "off": 18.485834, "def": 9.289897, "off_ppa": 0.239229, "def_ppa": 0.097122, "off_sr": 0.501716, "def_sr": 0.412542, "off_expl": 1.208533, "def_expl": 1.242765, "off_havoc": 0.124585, "def_havoc": 0.149195, "lat": 34.05223, "lon": -118.24368, "stadium": "Los Angeles Memorial Coliseum"}, "UTEP": {"elo": 1208.775082, "ls": -3.521255, "off": -4.053854, "def": 0.54572, "off_ppa": -0.121863, "def_ppa": 0.182318, "off_sr": 0.329741, "def_sr": 0.443355, "off_expl": 1.341751, "def_expl": 1.249601, "off_havoc": 0.212764, "def_havoc": 0.130082, "lat": 31.75872, "lon": -106.48693, "stadium": "Sun Bowl"}, "UTSA": {"elo": 1690.293589, "ls": 13.799012, "off": 9.386892, "def": 4.433154, "off_ppa": 0.170736, "def_ppa": 0.079053, "off_sr": 0.43023, "def_sr": 0.389115, "off_expl": 1.280824, "def_expl": 1.315918, "off_havoc": 0.153202, "def_havoc": 0.165003, "lat": 29.42412, "lon": -98.49363, "stadium": "Alamodome"}, "Utah": {"elo": 1828.383052, "ls": 31.418684, "off": 15.233524, "def": 16.227777, "off_ppa": 0.261413, "def_ppa": 0.017675, "off_sr": 0.480601, "def_sr": 0.363323, "off_expl": 1.340365, "def_expl": 1.369874, "off_havoc": 0.155696, "def_havoc": 0.16578, "lat": 40.76078, "lon": -111.89105, "stadium": "Rice-Eccles Stadium"}, "Utah State": {"elo": 1480.219387, "ls": 8.301392, "off": 6.321176, "def": 2.001368, "off_ppa": 0.047304, "def_ppa": 0.071943, "off_sr": 0.388238, "def_sr": 0.408941, "off_expl": 1.270377, "def_expl": 1.227063, "off_havoc": 0.15781, "def_havoc": 0.150377, "lat": 41.73549, "lon": -111.83439, "stadium": "Maverik Stadium"}, "Vanderbilt": {"elo": 1564.523486, "ls": 14.429787, "off": 7.713563, "def": 6.768575, "off_ppa": 0.08638, "def_ppa": 0.11095, "off_sr": 0.394161, "def_sr": 0.430534, "off_expl": 1.345827, "def_expl": 1.18067, "off_havoc": 0.170135, "def_havoc": 0.150556, "lat": 36.16589, "lon": -86.78444, "stadium": "FirstBank Stadium"}, "Virginia": {"elo": 1602.008212, "ls": 15.889825, "off": 6.681099, "def": 9.257277, "off_ppa": 0.144991, "def_ppa": 0.028727, "off_sr": 0.425917, "def_sr": 0.385615, "off_expl": 1.161191, "def_expl": 1.182488, "off_havoc": 0.12294, "def_havoc": 0.173769, "lat": 38.02931, "lon": -78.47668, "stadium": "Scott Stadium"}, "Virginia Tech": {"elo": 1483.725166, "ls": 14.368328, "off": 5.51337, "def": 8.898412, "off_ppa": 0.118713, "def_ppa": 0.109386, "off_sr": 0.421238, "def_sr": 0.400746, "off_expl": 1.306158, "def_expl": 1.308164, "off_havoc": 0.158046, "def_havoc": 0.193978, "lat": 37.22957, "lon": -80.41394, "stadium": "Lane Stadium"}, "Wake Forest": {"elo": 1729.771842, "ls": 20.448051, "off": 12.20674, "def": 8.283932, "off_ppa": 0.337641, "def_ppa": -0.022903, "off_sr": 0.486204, "def_sr": 0.393468, "off_expl": 1.362578, "def_expl": 1.116737, "off_havoc": 0.108996, "def_havoc": 0.157913, "lat": 36.09986, "lon": -80.24422, "stadium": "Allegacy Federal Credit Union Stadium"}, "Washington": {"elo": 1760.227507, "ls": 26.067546, "off": 12.544022, "def": 13.576919, "off_ppa": 0.154333, "def_ppa": 0.020215, "off_sr": 0.431291, "def_sr": 0.388151, "off_expl": 1.25618, "def_expl": 1.254698, "off_havoc": 0.155245, "def_havoc": 0.170749, "lat": 47.60621, "lon": -122.33207, "stadium": "Husky Stadium"}, "Washington State": {"elo": 1488.630011, "ls": 16.993872, "off": 7.529526, "def": 9.500433, "off_ppa": 0.020523, "def_ppa": 0.064268, "off_sr": 0.401736, "def_sr": 0.391993, "off_expl": 1.156953, "def_expl": 1.30886, "off_havoc": 0.166447, "def_havoc": 0.147395, "lat": 46.73127, "lon": -117.17962, "stadium": "Martin Stadium"}, "West Virginia": {"elo": 1510.018848, "ls": 17.068623, "off": 10.116834, "def": 6.994587, "off_ppa": 0.14243, "def_ppa": 0.237557, "off_sr": 0.410649, "def_sr": 0.446168, "off_expl": 1.297891, "def_expl": 1.388432, "off_havoc": 0.136639, "def_havoc": 0.147248, "lat": 39.62953, "lon": -79.9559, "stadium": "Milan Puskar Stadium"}, "Western Kentucky": {"elo": 1498.644437, "ls": 9.649825, "off": 7.108349, "def": 2.551067, "off_ppa": 0.07529, "def_ppa": 0.127774, "off_sr": 0.411475, "def_sr": 0.412096, "off_expl": 1.242977, "def_expl": 1.35305, "off_havoc": 0.15816, "def_havoc": 0.153044, "lat": 36.99032, "lon": -86.4436, "stadium": "Houchens Industries-L.T. Smith Stadium"}, "Western Michigan": {"elo": 1593.450407, "ls": 4.101301, "off": 1.042761, "def": 3.067294, "off_ppa": 0.119812, "def_ppa": 0.048888, "off_sr": 0.43228, "def_sr": 0.406909, "off_expl": 1.146113, "def_expl": 1.221771, "off_havoc": 0.127425, "def_havoc": 0.15487, "lat": 42.29171, "lon": -85.58723, "stadium": "Waldo Stadium"}, "Wisconsin": {"elo": 1609.187975, "ls": 22.485378, "off": 6.220138, "def": 16.325743, "off_ppa": 0.081392, "def_ppa": -0.028733, "off_sr": 0.392634, "def_sr": 0.377273, "off_expl": 1.317072, "def_expl": 1.087255, "off_havoc": 0.161655, "def_havoc": 0.157819, "lat": 43.07305, "lon": -89.40123, "stadium": "Camp Randall Stadium"}, "Wyoming": {"elo": 1462.372418, "ls": 5.586987, "off": -1.951999, "def": 7.559858, "off_ppa": 0.085076, "def_ppa": 0.099211, "off_sr": 0.431158, "def_sr": 0.421865, "off_expl": 1.107038, "def_expl": 1.194346, "off_havoc": 0.147573, "def_havoc": 0.153147, "lat": 41.31137, "lon": -105.5911, "stadium": "War Memorial Stadium"}};
+const DEMO = [{"label": "Indiana at BYU (2026-12-18)", "home": "BYU", "away": "Indiana", "neutral": false, "team": "away", "type": "moneyline", "line": 0, "odds": -110.0, "file_margin": -0.9, "file_cover": null, "file_win": 0.479}, {"label": "Iowa at Tennessee (2026-12-19)", "home": "Tennessee", "away": "Iowa", "neutral": false, "team": "home", "type": "spread", "line": -4.5, "odds": -110, "file_margin": 7.5, "file_cover": 0.569, "file_win": 0.67}, {"label": "Boise State at Texas (2026-12-19)", "home": "Texas", "away": "Boise State", "neutral": false, "team": "home", "type": "moneyline", "line": 0, "odds": -1600.0, "file_margin": 9.8, "file_cover": null, "file_win": 0.72}, {"label": "Texas Tech at Miami (2026-12-19)", "home": "Miami", "away": "Texas Tech", "neutral": false, "team": "home", "type": "moneyline", "line": 0, "odds": -230.0, "file_margin": 6.7, "file_cover": null, "file_win": 0.653}];
+const GAMES = [{"home": "Army", "away": "Navy", "neutral": true, "date": "2026-12-12", "name": ""}, {"home": "Tulsa", "away": "Kennesaw State", "neutral": true, "date": "2026-12-15", "name": "IS4S Salute to Veterans Bowl"}, {"home": "Buffalo", "away": "North Texas", "neutral": true, "date": "2026-12-15", "name": "Frisco Football Classic"}, {"home": "Fresno State", "away": "South Alabama", "neutral": true, "date": "2026-12-16", "name": "TransPerfect San Juan Bowl"}, {"home": "Florida Atlantic", "away": "UConn", "neutral": false, "date": "2026-12-18", "name": "CURE Auto Insurance Boca Raton Bowl"}, {"home": "Alabama", "away": "Cincinnati", "neutral": true, "date": "2026-12-18", "name": "Union Home Mortgage Gasparilla Bowl"}, {"home": "BYU", "away": "Indiana", "neutral": false, "date": "2026-12-18", "name": "College Football Playoff First Round Game"}, {"home": "Tennessee", "away": "Iowa", "neutral": false, "date": "2026-12-19", "name": "College Football Playoff First Round Game"}, {"home": "Texas", "away": "Boise State", "neutral": false, "date": "2026-12-19", "name": "College Football Playoff First Round Game"}, {"home": "Miami", "away": "Texas Tech", "neutral": false, "date": "2026-12-19", "name": "College Football Playoff First Round Game"}, {"home": "Middle Tennessee", "away": "App State", "neutral": true, "date": "2026-12-21", "name": "Myrtle Beach Bowl"}, {"home": "Texas State", "away": "Western Michigan", "neutral": true, "date": "2026-12-21", "name": "Famous Idaho Potato Bowl"}, {"home": "Miami (OH)", "away": "Delaware", "neutral": true, "date": "2026-12-22", "name": "Sanders Grossman Law Puerto Rico Bowl"}, {"home": "Georgia Southern", "away": "Toledo", "neutral": true, "date": "2026-12-22", "name": "StaffDNA Cure Bowl"}, {"home": "Washington", "away": "Arizona State", "neutral": true, "date": "2026-12-22", "name": "Radiance Technologies Independence Bowl"}, {"home": "Jacksonville State", "away": "Louisiana", "neutral": true, "date": "2026-12-23", "name": "AWM New Orleans Bowl"}, {"home": "Air Force", "away": "UTSA", "neutral": true, "date": "2026-12-23", "name": "Lockheed Martin Armed Forces Bowl"}, {"home": "Oregon State", "away": "Stanford", "neutral": true, "date": "2026-12-23", "name": "San Diego County Credit Union Poinsettia Bowl"}, {"home": "New Mexico", "away": "Liberty", "neutral": true, "date": "2026-12-23", "name": "Frisco Bowl"}, {"home": "Tulane", "away": "Wyoming", "neutral": true, "date": "2026-12-24", "name": "Isleta New Mexico Bowl"}, {"home": "UNLV", "away": "San Diego State", "neutral": true, "date": "2026-12-24", "name": "Sheraton Hawai\u02bbi Bowl"}, {"home": "Northwestern", "away": "Virginia", "neutral": true, "date": "2026-12-26", "name": "Bad Boy Mowers Pinstripe Bowl"}, {"home": "Pittsburgh", "away": "James Madison", "neutral": true, "date": "2026-12-26", "name": "Wasabi Fenway Bowl"}, {"home": "North Carolina", "away": "Illinois", "neutral": true, "date": "2026-12-26", "name": "Duke's Mayo Bowl"}, {"home": "Central Michigan", "away": "Marshall", "neutral": true, "date": "2026-12-26", "name": "68 Ventures Bowl"}, {"home": "UCF", "away": "Minnesota", "neutral": true, "date": "2026-12-26", "name": "Cactus Bowl"}, {"home": "Virginia Tech", "away": "Army", "neutral": true, "date": "2026-12-28", "name": "Freedom Mortgage Military Bowl"}, {"home": "Arizona", "away": "Duke", "neutral": true, "date": "2026-12-28", "name": "The Onion Holiday Bowl"}, {"home": "South Carolina", "away": "East Carolina", "neutral": true, "date": "2026-12-29", "name": "JLab Birmingham Bowl"}, {"home": "Clemson", "away": "Oklahoma State", "neutral": true, "date": "2026-12-29", "name": "Pop-Tarts Bowl"}, {"home": "Oregon", "away": "Houston", "neutral": true, "date": "2026-12-29", "name": "Valero Alamo Bowl"}, {"home": "Auburn", "away": "Louisville", "neutral": true, "date": "2026-12-30", "name": "TaxSlayer Gator Bowl"}, {"home": "Kentucky", "away": "Penn State", "neutral": true, "date": "2026-12-30", "name": "Liberty Mutual Music City Bowl"}, {"home": "Nebraska", "away": "Florida", "neutral": true, "date": "2026-12-31", "name": "ReliaQuest Bowl"}, {"home": "UCLA", "away": "SMU", "neutral": true, "date": "2026-12-31", "name": "Old El Paso Sun Bowl"}, {"home": "Ole Miss", "away": "USC", "neutral": true, "date": "2026-12-31", "name": "Las Vegas Bowl"}, {"home": "Missouri", "away": "Baylor", "neutral": true, "date": "2026-12-31", "name": "Kinder's Texas Bowl"}, {"home": "Wisconsin", "away": "Oklahoma", "neutral": true, "date": "2027-01-02", "name": "Ethos Citrus Bowl"}, {"home": "Louisiana Tech", "away": "Memphis", "neutral": true, "date": "2027-01-02", "name": "SERVPRO First Responder Bowl"}, {"home": "North Dakota State", "away": "Ohio", "neutral": true, "date": "2027-01-02", "name": "Snoop Dogg Arizona Bowl"}, {"home": "LSU", "away": "Iowa State", "neutral": true, "date": "2027-01-02", "name": "AutoZone Liberty Bowl"}];
+const NFL = {"model": {"intercept": 1.5837963702684545, "coef": {"rest_diff": 0.2925748763358833, "mov_elo_diff": 0.01573573587196022, "epa_diff": 12.532456713995874, "off_epa_diff": 14.957033935241453}, "sd": 12.715944769265922, "fill": {"rest_diff": 0.1693121693121693, "mov_elo_diff": 51.819450227090186, "epa_diff": 0.0033763357411829946, "off_epa_diff": 0.0015997397052349737}, "hfa": 50.0, "adj_r2": 0.10837604926278188, "test_mae": 10.05422179417269, "hgb_test_mae": 11.333568546889955, "primary": "ridge", "last_game": "2026-12-06", "n_train": 567}, "teams": {"Arizona Cardinals": {"elo": 1338.9566486032177, "ls": -3.038683369648596, "off": 0.09046256442744222, "def": -3.1294933002975056, "off_epa": -0.05762355366472473, "def_epa": 0.09849706513451298, "off_sr": 0.43941760620583287, "def_sr": 0.46667863024088324, "off_expl": 0.7726917188803972, "def_expl": 0.9194374881742546, "stadium": "PHO00", "indoor_share": 0.78, "code": "ARI"}, "Atlanta Falcons": {"elo": 1396.5141218965425, "ls": -4.286707407497174, "off": -1.7582275758412322, "def": -2.52841503244227, "off_epa": -0.059615897971457235, "def_epa": 0.02875079631972858, "off_sr": 0.43073402657768994, "def_sr": 0.45686084642555613, "off_expl": 0.8529110681792851, "def_expl": 0.8875361396229053, "stadium": "ATL97", "indoor_share": 0.7551020408163265, "code": "ATL"}, "Baltimore Ravens": {"elo": 1512.6639404012965, "ls": 3.7990762643934652, "off": 3.050562771724072, "def": 0.7486562890790904, "off_epa": 0.008728575915497435, "def_epa": 0.03083959569801063, "off_sr": 0.44833556871463204, "def_sr": 0.45414435343620363, "off_expl": 0.8975804955549338, "def_expl": 0.8889339587860464, "stadium": "BAL00", "indoor_share": 0.0, "code": "BAL"}, "Buffalo Bills": {"elo": 1726.0305891008506, "ls": 8.33320005653741, "off": 6.93975796006181, "def": 1.3936874383362245, "off_epa": 0.112576631923515, "def_epa": -0.02047668478778553, "off_sr": 0.484780763546891, "def_sr": 0.4434377496372134, "off_expl": 0.9286847459984886, "def_expl": 0.8422804153108402, "stadium": "BUF00", "indoor_share": 0.0, "code": "BUF"}, "Carolina Panthers": {"elo": 1413.2913703859615, "ls": -5.966508845199517, "off": -2.776463699105797, "def": -3.1902740658152107, "off_epa": 0.034113200975522055, "def_epa": 0.04895801431400049, "off_sr": 0.44080596793917254, "def_sr": 0.44851836541262646, "off_expl": 0.9475532458451311, "def_expl": 0.9213982262216044, "stadium": "CAR00", "indoor_share": 0.0, "code": "CAR"}, "Chicago Bears": {"elo": 1590.9644823027843, "ls": -1.3856497161937116, "off": -0.38735304648760005, "def": -0.9981555277328551, "off_epa": 0.04300968980411793, "def_epa": -0.022847019170006897, "off_sr": 0.45732656347941075, "def_sr": 0.434088593139439, "off_expl": 0.9097624163249681, "def_expl": 0.9026079558069026, "stadium": "CHI98", "indoor_share": 0.0, "code": "CHI"}, "Cincinnati Bengals": {"elo": 1551.0638593332862, "ls": 2.346502473748985, "off": 3.9525423716482115, "def": -1.606252684792008, "off_epa": 0.10158941356013024, "def_epa": 0.03551837029960948, "off_sr": 0.49020144741535543, "def_sr": 0.4621266217106008, "off_expl": 0.8925405626314943, "def_expl": 0.908610508584773, "stadium": "CIN00", "indoor_share": 0.0, "code": "CIN"}, "Cleveland Browns": {"elo": 1430.8235905661136, "ls": -3.2051287346231057, "off": -2.5548293784685443, "def": -0.650318493780555, "off_epa": -0.049481095835286704, "def_epa": -0.030576649446115503, "off_sr": 0.4185389826220487, "def_sr": 0.4159145795900044, "off_expl": 0.8628374769205672, "def_expl": 0.9211918553486765, "stadium": "CLE00", "indoor_share": 0.0, "code": "CLE"}, "Dallas Cowboys": {"elo": 1464.2380122273742, "ls": 3.096577022427627, "off": 5.523733414196453, "def": -2.427162523400961, "off_epa": 0.1378322448321109, "def_epa": 0.13063169208643743, "off_sr": 0.49992371324638196, "def_sr": 0.48949952349136105, "off_expl": 0.9070343805907638, "def_expl": 0.9561695787323334, "stadium": "DAL00", "indoor_share": 0.9423076923076923, "code": "DAL"}, "Denver Broncos": {"elo": 1638.5709420015307, "ls": 0.9266278511228552, "off": -0.6748051410634731, "def": 1.6017524624265413, "off_epa": 0.01345407080185413, "def_epa": -0.024773400697455112, "off_sr": 0.41820604355719165, "def_sr": 0.4056737678385813, "off_expl": 0.8631207118286152, "def_expl": 0.9214620841439751, "stadium": "DEN00", "indoor_share": 0.0, "code": "DEN"}, "Detroit Lions": {"elo": 1630.89009729909, "ls": 3.6150021217211314, "off": 5.547934528568641, "def": -1.9327702833903464, "off_epa": 0.11511246784997091, "def_epa": 0.04097853276877479, "off_sr": 0.4911358752720088, "def_sr": 0.4508870294716225, "off_expl": 0.926713802690657, "def_expl": 0.9204816878705632, "stadium": "DET00", "indoor_share": 1.0, "code": "DET"}, "Green Bay Packers": {"elo": 1561.9386219355074, "ls": 3.1084594567116923, "off": 2.0680537533146044, "def": 1.040052236956792, "off_epa": 0.03137180991856408, "def_epa": -0.0038832975722546494, "off_sr": 0.4261916676690238, "def_sr": 0.4584120096900009, "off_expl": 1.0098011560454145, "def_expl": 0.8320217973077225, "stadium": "GNB00", "indoor_share": 0.0, "code": "GB"}, "Houston Texans": {"elo": 1535.8433863655766, "ls": -1.5326969381907491, "off": -1.2862152242210487, "def": -0.246468377047653, "off_epa": 0.047885475810870964, "def_epa": -0.01749132858178154, "off_sr": 0.43645400381298466, "def_sr": 0.40573162890712233, "off_expl": 0.9088249030591989, "def_expl": 0.9384095098023292, "stadium": "HOU00", "indoor_share": 0.9245283018867925, "code": "HOU"}, "Indianapolis Colts": {"elo": 1375.4768888159401, "ls": -2.34386481579839, "off": 0.9573962611219227, "def": -3.3011012453285513, "off_epa": -0.07141758730886777, "def_epa": 0.0397476120362972, "off_sr": 0.42109618287272416, "def_sr": 0.4393773266234191, "off_expl": 0.8376261291410604, "def_expl": 0.9318667872647097, "stadium": "IND00", "indoor_share": 0.78, "code": "IND"}, "Jacksonville Jaguars": {"elo": 1546.9253112481006, "ls": -0.6692092039116078, "off": 0.2377652812055009, "def": -0.9071735985420797, "off_epa": 0.06944080593514633, "def_epa": -0.0674893089188148, "off_sr": 0.46134466858938245, "def_sr": 0.4126151993599251, "off_expl": 0.9307371331945941, "def_expl": 0.8997376583332498, "stadium": "JAX00", "indoor_share": 0.0, "code": "JAX"}, "Kansas City Chiefs": {"elo": 1639.81549146276, "ls": 5.771569156110134, "off": 3.0077302966045574, "def": 2.764225077568253, "off_epa": 0.09036166609518227, "def_epa": -0.06958812426842588, "off_sr": 0.47779191113722863, "def_sr": 0.41662236470775416, "off_expl": 0.8810406138592958, "def_expl": 0.7969900655675133, "stadium": "KAN00", "indoor_share": 0.0, "code": "KC"}, "Los Angeles Rams": {"elo": 1614.033032968239, "ls": 3.544040175939017, "off": 2.477956600522021, "def": 1.0658381078221324, "off_epa": 0.07347068540008052, "def_epa": -0.0731770807743651, "off_sr": 0.49891493333603554, "def_sr": 0.41478001908883244, "off_expl": 0.8197392229936473, "def_expl": 0.8309558773265958, "stadium": "LAX01", "indoor_share": 1.0, "code": "LA"}, "Los Angeles Chargers": {"elo": 1414.6594494926617, "ls": -0.48807922295942363, "off": 0.5720056472479804, "def": -1.0602681865253132, "off_epa": -0.09689559230413065, "def_epa": 0.03737566988695821, "off_sr": 0.40655703570869084, "def_sr": 0.4492112710501661, "off_expl": 0.8594879447422659, "def_expl": 0.8951446615742591, "stadium": "LAX01", "indoor_share": 1.0, "code": "LAC"}, "Las Vegas Raiders": {"elo": 1370.024287401634, "ls": -4.129827009969963, "off": -1.4013831329300195, "def": -2.7285644507821942, "off_epa": -0.034463723178202725, "def_epa": 0.06774666245650068, "off_sr": 0.41767590263115223, "def_sr": 0.48731260045502844, "off_expl": 0.9163309568953807, "def_expl": 0.8751151916580533, "stadium": "VEG00", "indoor_share": 1.0, "code": "LV"}, "Miami Dolphins": {"elo": 1369.7639148507094, "ls": -1.6030189112745916, "off": -0.12922328542879313, "def": -1.4739265229011105, "off_epa": -0.06835500233667219, "def_epa": 0.07734458126808755, "off_sr": 0.3903978996947667, "def_sr": 0.4858775896667554, "off_expl": 0.9135515006144674, "def_expl": 0.8555493741028769, "stadium": "MIA00", "indoor_share": 0.0, "code": "MIA"}, "Minnesota Vikings": {"elo": 1621.392959220324, "ls": 1.5790725867447974, "off": 0.6029910013285753, "def": 0.9763028869558511, "off_epa": -0.06295144690464001, "def_epa": -0.07354415826423272, "off_sr": 0.42542686330659646, "def_sr": 0.4098512305907501, "off_expl": 0.8123937456387992, "def_expl": 0.8451084398807741, "stadium": "MIN01", "indoor_share": 1.0, "code": "MIN"}, "New England Patriots": {"elo": 1571.3092438839733, "ls": 0.7169707640883052, "off": -0.44246113837987844, "def": 1.1594367200480815, "off_epa": 0.05680018247134251, "def_epa": 0.011246071284463055, "off_sr": 0.4640391934071655, "def_sr": 0.44378152244104746, "off_expl": 0.9487031076669132, "def_expl": 0.8839966279137331, "stadium": "BOS00", "indoor_share": 0.0, "code": "NE"}, "New Orleans Saints": {"elo": 1352.1115338557822, "ls": -1.9804908423180023, "off": -1.8085249354147102, "def": -0.17213109503733004, "off_epa": -0.04018561481830217, "def_epa": 0.04034546332422165, "off_sr": 0.41911431057167037, "def_sr": 0.4499102357797345, "off_expl": 0.8883251909716191, "def_expl": 0.9032112027959137, "stadium": "NOR00", "indoor_share": 1.0, "code": "NO"}, "New York Giants": {"elo": 1426.5304539533736, "ls": -4.915504387767511, "off": -3.3760644232038817, "def": -1.5393743897685948, "off_epa": 0.02516424073406799, "def_epa": 0.04311961432820477, "off_sr": 0.4324255744302637, "def_sr": 0.4516452213782296, "off_expl": 0.9183929113229437, "def_expl": 0.9133755797089912, "stadium": "NYC01", "indoor_share": 0.0, "code": "NYG"}, "New York Jets": {"elo": 1335.2755195427335, "ls": -5.686422224280894, "off": -3.501506059845459, "def": -2.1848942130487994, "off_epa": -0.014868797530787818, "def_epa": 0.08125311766809838, "off_sr": 0.4508243151693731, "def_sr": 0.4749209773952154, "off_expl": 0.7982752497199495, "def_expl": 0.8740796546508612, "stadium": "NYC01", "indoor_share": 0.0, "code": "NYJ"}, "Philadelphia Eagles": {"elo": 1528.468850664078, "ls": 3.5045882293157304, "off": 2.9319935574029725, "def": 0.5727939099444241, "off_epa": -0.038842485282000065, "def_epa": 0.04514434236733522, "off_sr": 0.39409189160386904, "def_sr": 0.44298547791812626, "off_expl": 0.9423961559899591, "def_expl": 0.9108297249192283, "stadium": "PHI00", "indoor_share": 0.0, "code": "PHI"}, "Pittsburgh Steelers": {"elo": 1578.200987852173, "ls": -0.6290754082709583, "off": -1.646292777687786, "def": 1.0171535951901989, "off_epa": -0.0034173125215793366, "def_epa": -0.022388482511824716, "off_sr": 0.4180753018324982, "def_sr": 0.433722901025569, "off_expl": 0.8998516333348382, "def_expl": 0.8671894841257705, "stadium": "PIT00", "indoor_share": 0.0, "code": "PIT"}, "Seattle Seahawks": {"elo": 1633.159457329499, "ls": 2.84196209769872, "off": 1.8675070004976924, "def": 0.9745550281714688, "off_epa": 0.0013981615289312213, "def_epa": -0.07489849509579558, "off_sr": 0.44647286876897246, "def_sr": 0.3898740084172719, "off_expl": 0.8933195454993381, "def_expl": 0.8465964959546896, "stadium": "SEA00", "indoor_share": 0.0, "code": "SEA"}, "San Francisco 49ers": {"elo": 1668.3952474511605, "ls": 5.497072364547265, "off": 3.921709758884722, "def": 1.575327389747178, "off_epa": 0.16806030627270904, "def_epa": -0.009289323620133775, "off_sr": 0.5190198819116182, "def_sr": 0.44588104936825146, "off_expl": 0.9204163185172528, "def_expl": 0.8582364979085031, "stadium": "SFO01", "indoor_share": 0.0, "code": "SF"}, "Tampa Bay Buccaneers": {"elo": 1450.375307552483, "ls": 1.7162894151675272, "off": 1.5706978164799112, "def": 0.14587586695185095, "off_epa": -0.027844894608936528, "def_epa": -0.03001470167906722, "off_sr": 0.4269176734235869, "def_sr": 0.4339412647798555, "off_expl": 0.8649759624583697, "def_expl": 0.9122314220195433, "stadium": "TAM00", "indoor_share": 0.0, "code": "TB"}, "Tennessee Titans": {"elo": 1256.3357154757393, "ls": -5.377798544042252, "off": -2.9925948690912785, "def": -2.385141686479142, "off_epa": -0.043237165130981706, "def_epa": 0.11103438317864688, "off_sr": 0.4349677528144617, "def_sr": 0.48395683453673066, "off_expl": 0.810292586886007, "def_expl": 0.8863453625222925, "stadium": "NAS00", "indoor_share": 0.0, "code": "TEN"}, "Washington Commanders": {"elo": 1455.9566845595039, "ls": -3.1583444543282058, "off": -0.23588772084591297, "def": -2.922739509307349, "off_epa": 0.008470666413886791, "def_epa": 0.05010054902468994, "off_sr": 0.43966430046292426, "def_sr": 0.47312300356673487, "off_expl": 0.8920227442756966, "def_expl": 0.8751605925016087, "stadium": "WAS00", "indoor_share": 0.0, "code": "WAS"}}, "aliases": {"ari": "Arizona Cardinals", "cardinals": "Arizona Cardinals", "arizona": "Arizona Cardinals", "atl": "Atlanta Falcons", "falcons": "Atlanta Falcons", "atlanta": "Atlanta Falcons", "bal": "Baltimore Ravens", "ravens": "Baltimore Ravens", "baltimore": "Baltimore Ravens", "buf": "Buffalo Bills", "bills": "Buffalo Bills", "buffalo": "Buffalo Bills", "car": "Carolina Panthers", "panthers": "Carolina Panthers", "carolina": "Carolina Panthers", "chi": "Chicago Bears", "bears": "Chicago Bears", "chicago": "Chicago Bears", "cin": "Cincinnati Bengals", "bengals": "Cincinnati Bengals", "cincinnati": "Cincinnati Bengals", "cle": "Cleveland Browns", "browns": "Cleveland Browns", "cleveland": "Cleveland Browns", "dal": "Dallas Cowboys", "cowboys": "Dallas Cowboys", "dallas": "Dallas Cowboys", "den": "Denver Broncos", "broncos": "Denver Broncos", "denver": "Denver Broncos", "det": "Detroit Lions", "lions": "Detroit Lions", "detroit": "Detroit Lions", "gb": "Green Bay Packers", "packers": "Green Bay Packers", "green bay": "Green Bay Packers", "hou": "Houston Texans", "texans": "Houston Texans", "houston": "Houston Texans", "ind": "Indianapolis Colts", "colts": "Indianapolis Colts", "indianapolis": "Indianapolis Colts", "jax": "Jacksonville Jaguars", "jaguars": "Jacksonville Jaguars", "jacksonville": "Jacksonville Jaguars", "kc": "Kansas City Chiefs", "chiefs": "Kansas City Chiefs", "kansas city": "Kansas City Chiefs", "la": "Los Angeles Rams", "rams": "Los Angeles Rams", "lac": "Los Angeles Chargers", "chargers": "Los Angeles Chargers", "lv": "Las Vegas Raiders", "raiders": "Las Vegas Raiders", "las vegas": "Las Vegas Raiders", "mia": "Miami Dolphins", "dolphins": "Miami Dolphins", "miami": "Miami Dolphins", "min": "Minnesota Vikings", "vikings": "Minnesota Vikings", "minnesota": "Minnesota Vikings", "ne": "New England Patriots", "patriots": "New England Patriots", "new england": "New England Patriots", "no": "New Orleans Saints", "saints": "New Orleans Saints", "new orleans": "New Orleans Saints", "nyg": "New York Giants", "giants": "New York Giants", "nyj": "New York Jets", "jets": "New York Jets", "phi": "Philadelphia Eagles", "eagles": "Philadelphia Eagles", "philadelphia": "Philadelphia Eagles", "pit": "Pittsburgh Steelers", "steelers": "Pittsburgh Steelers", "pittsburgh": "Pittsburgh Steelers", "sea": "Seattle Seahawks", "seahawks": "Seattle Seahawks", "seattle": "Seattle Seahawks", "sf": "San Francisco 49ers", "49ers": "San Francisco 49ers", "san francisco": "San Francisco 49ers", "tb": "Tampa Bay Buccaneers", "buccaneers": "Tampa Bay Buccaneers", "tampa bay": "Tampa Bay Buccaneers", "ten": "Tennessee Titans", "titans": "Tennessee Titans", "tennessee": "Tennessee Titans", "was": "Washington Commanders", "commanders": "Washington Commanders", "washington": "Washington Commanders", "la rams": "Los Angeles Rams", "la chargers": "Los Angeles Chargers", "ny giants": "New York Giants", "ny jets": "New York Jets", "niners": "San Francisco 49ers", "bucs": "Tampa Bay Buccaneers", "pats": "New England Patriots", "lar": "Los Angeles Rams", "jac": "Jacksonville Jaguars", "wsh": "Washington Commanders", "kan": "Kansas City Chiefs"}, "games": [{"home": "Seattle Seahawks", "away": "Dallas Cowboys", "neutral": false, "date": "2026-12-07", "name": "NFL Week 13", "rest_diff": -3.0, "indoor": 0}, {"home": "New England Patriots", "away": "Minnesota Vikings", "neutral": false, "date": "2026-12-10", "name": "NFL Week 14", "rest_diff": 0.0, "indoor": 0}, {"home": "Cleveland Browns", "away": "Atlanta Falcons", "neutral": false, "date": "2026-12-13", "name": "NFL Week 14", "rest_diff": 0.0, "indoor": 0}, {"home": "Miami Dolphins", "away": "Chicago Bears", "neutral": false, "date": "2026-12-13", "name": "NFL Week 14", "rest_diff": 0.0, "indoor": 0}, {"home": "New York Jets", "away": "Denver Broncos", "neutral": false, "date": "2026-12-13", "name": "NFL Week 14", "rest_diff": 7.0, "indoor": 0}, {"home": "Washington Commanders", "away": "Houston Texans", "neutral": false, "date": "2026-12-13", "name": "NFL Week 14", "rest_diff": 0.0, "indoor": 0}, {"home": "Philadelphia Eagles", "away": "Indianapolis Colts", "neutral": false, "date": "2026-12-13", "name": "NFL Week 14", "rest_diff": -7.0, "indoor": 0}, {"home": "Cincinnati Bengals", "away": "Kansas City Chiefs", "neutral": false, "date": "2026-12-13", "name": "NFL Week 14", "rest_diff": -3.0, "indoor": 0}, {"home": "Carolina Panthers", "away": "New Orleans Saints", "neutral": false, "date": "2026-12-13", "name": "NFL Week 14", "rest_diff": 0.0, "indoor": 0}, {"home": "Baltimore Ravens", "away": "Tampa Bay Buccaneers", "neutral": false, "date": "2026-12-13", "name": "NFL Week 14", "rest_diff": 7.0, "indoor": 0}, {"home": "Detroit Lions", "away": "Tennessee Titans", "neutral": false, "date": "2026-12-13", "name": "NFL Week 14", "rest_diff": 0.0, "indoor": 1}, {"home": "Las Vegas Raiders", "away": "Los Angeles Chargers", "neutral": false, "date": "2026-12-13", "name": "NFL Week 14", "rest_diff": 7.0, "indoor": 1}, {"home": "San Francisco 49ers", "away": "Los Angeles Rams", "neutral": false, "date": "2026-12-13", "name": "NFL Week 14", "rest_diff": -3.0, "indoor": 0}, {"home": "Seattle Seahawks", "away": "New York Giants", "neutral": false, "date": "2026-12-13", "name": "NFL Week 14", "rest_diff": -1.0, "indoor": 0}, {"home": "Green Bay Packers", "away": "Buffalo Bills", "neutral": false, "date": "2026-12-13", "name": "NFL Week 14", "rest_diff": 0.0, "indoor": 0}, {"home": "Jacksonville Jaguars", "away": "Pittsburgh Steelers", "neutral": false, "date": "2026-12-14", "name": "NFL Week 14", "rest_diff": 0.0, "indoor": 0}, {"home": "Los Angeles Chargers", "away": "San Francisco 49ers", "neutral": false, "date": "2026-12-17", "name": "NFL Week 15", "rest_diff": 0.0, "indoor": 1}, {"home": "Philadelphia Eagles", "away": "Seattle Seahawks", "neutral": false, "date": "2026-12-19", "name": "NFL Week 15", "rest_diff": 0.0, "indoor": 0}, {"home": "Buffalo Bills", "away": "Chicago Bears", "neutral": false, "date": "2026-12-19", "name": "NFL Week 15", "rest_diff": 0.0, "indoor": 0}, {"home": "Tampa Bay Buccaneers", "away": "New Orleans Saints", "neutral": false, "date": "2026-12-20", "name": "NFL Week 15", "rest_diff": 0.0, "indoor": 0}, {"home": "Green Bay Packers", "away": "Miami Dolphins", "neutral": false, "date": "2026-12-20", "name": "NFL Week 15", "rest_diff": 0.0, "indoor": 0}, {"home": "Houston Texans", "away": "Jacksonville Jaguars", "neutral": false, "date": "2026-12-20", "name": "NFL Week 15", "rest_diff": 1.0, "indoor": 1}, {"home": "Tennessee Titans", "away": "Indianapolis Colts", "neutral": false, "date": "2026-12-20", "name": "NFL Week 15", "rest_diff": 0.0, "indoor": 0}, {"home": "Washington Commanders", "away": "Atlanta Falcons", "neutral": false, "date": "2026-12-20", "name": "NFL Week 15", "rest_diff": 0.0, "indoor": 0}, {"home": "Carolina Panthers", "away": "Cincinnati Bengals", "neutral": false, "date": "2026-12-20", "name": "NFL Week 15", "rest_diff": 0.0, "indoor": 0}, {"home": "Pittsburgh Steelers", "away": "Baltimore Ravens", "neutral": false, "date": "2026-12-20", "name": "NFL Week 15", "rest_diff": -1.0, "indoor": 0}, {"home": "New York Giants", "away": "Cleveland Browns", "neutral": false, "date": "2026-12-20", "name": "NFL Week 15", "rest_diff": 0.0, "indoor": 0}, {"home": "Arizona Cardinals", "away": "New York Jets", "neutral": false, "date": "2026-12-20", "name": "NFL Week 15", "rest_diff": 7.0, "indoor": 1}, {"home": "Los Angeles Rams", "away": "Dallas Cowboys", "neutral": false, "date": "2026-12-20", "name": "NFL Week 15", "rest_diff": -6.0, "indoor": 1}, {"home": "Las Vegas Raiders", "away": "Denver Broncos", "neutral": false, "date": "2026-12-20", "name": "NFL Week 15", "rest_diff": 0.0, "indoor": 1}, {"home": "Minnesota Vikings", "away": "Detroit Lions", "neutral": false, "date": "2026-12-20", "name": "NFL Week 15", "rest_diff": 3.0, "indoor": 1}, {"home": "Kansas City Chiefs", "away": "New England Patriots", "neutral": false, "date": "2026-12-21", "name": "NFL Week 15", "rest_diff": -3.0, "indoor": 0}, {"home": "Philadelphia Eagles", "away": "Houston Texans", "neutral": false, "date": "2026-12-24", "name": "NFL Week 16", "rest_diff": 1.0, "indoor": 0}, {"home": "Chicago Bears", "away": "Green Bay Packers", "neutral": false, "date": "2026-12-25", "name": "NFL Week 16", "rest_diff": 1.0, "indoor": 0}, {"home": "Denver Broncos", "away": "Buffalo Bills", "neutral": false, "date": "2026-12-25", "name": "NFL Week 16", "rest_diff": -1.0, "indoor": 0}, {"home": "Seattle Seahawks", "away": "Los Angeles Rams", "neutral": false, "date": "2026-12-25", "name": "NFL Week 16", "rest_diff": 1.0, "indoor": 0}, {"home": "New York Jets", "away": "New England Patriots", "neutral": false, "date": "2026-12-27", "name": "NFL Week 16", "rest_diff": 1.0, "indoor": 0}, {"home": "Minnesota Vikings", "away": "Washington Commanders", "neutral": false, "date": "2026-12-27", "name": "NFL Week 16", "rest_diff": 0.0, "indoor": 1}, {"home": "Atlanta Falcons", "away": "Tampa Bay Buccaneers", "neutral": false, "date": "2026-12-27", "name": "NFL Week 16", "rest_diff": 0.0, "indoor": 1}, {"home": "Miami Dolphins", "away": "Los Angeles Chargers", "neutral": false, "date": "2026-12-27", "name": "NFL Week 16", "rest_diff": -3.0, "indoor": 0}, {"home": "Baltimore Ravens", "away": "Cleveland Browns", "neutral": false, "date": "2026-12-27", "name": "NFL Week 16", "rest_diff": 0.0, "indoor": 0}, {"home": "Indianapolis Colts", "away": "Cincinnati Bengals", "neutral": false, "date": "2026-12-27", "name": "NFL Week 16", "rest_diff": 0.0, "indoor": 1}, {"home": "Pittsburgh Steelers", "away": "Carolina Panthers", "neutral": false, "date": "2026-12-27", "name": "NFL Week 16", "rest_diff": 0.0, "indoor": 0}, {"home": "New Orleans Saints", "away": "Arizona Cardinals", "neutral": false, "date": "2026-12-27", "name": "NFL Week 16", "rest_diff": 0.0, "indoor": 1}, {"home": "Las Vegas Raiders", "away": "Tennessee Titans", "neutral": false, "date": "2026-12-27", "name": "NFL Week 16", "rest_diff": 0.0, "indoor": 1}, {"home": "Kansas City Chiefs", "away": "San Francisco 49ers", "neutral": false, "date": "2026-12-27", "name": "NFL Week 16", "rest_diff": -4.0, "indoor": 0}, {"home": "Dallas Cowboys", "away": "Jacksonville Jaguars", "neutral": false, "date": "2026-12-27", "name": "NFL Week 16", "rest_diff": 0.0, "indoor": 1}, {"home": "Detroit Lions", "away": "New York Giants", "neutral": false, "date": "2026-12-28", "name": "NFL Week 16", "rest_diff": 0.0, "indoor": 1}, {"home": "Cincinnati Bengals", "away": "Baltimore Ravens", "neutral": false, "date": "2026-12-31", "name": "NFL Week 17", "rest_diff": 0.0, "indoor": 0}, {"home": "Tennessee Titans", "away": "Pittsburgh Steelers", "neutral": false, "date": "2027-01-03", "name": "NFL Week 17", "rest_diff": 0.0, "indoor": 0}, {"home": "Dallas Cowboys", "away": "New York Giants", "neutral": false, "date": "2027-01-03", "name": "NFL Week 17", "rest_diff": 1.0, "indoor": 1}, {"home": "Atlanta Falcons", "away": "New Orleans Saints", "neutral": false, "date": "2027-01-03", "name": "NFL Week 17", "rest_diff": 0.0, "indoor": 1}, {"home": "New York Jets", "away": "Minnesota Vikings", "neutral": false, "date": "2027-01-03", "name": "NFL Week 17", "rest_diff": 0.0, "indoor": 0}, {"home": "New England Patriots", "away": "Denver Broncos", "neutral": false, "date": "2027-01-03", "name": "NFL Week 17", "rest_diff": -2.0, "indoor": 0}, {"home": "Los Angeles Chargers", "away": "Kansas City Chiefs", "neutral": false, "date": "2027-01-03", "name": "NFL Week 17", "rest_diff": 0.0, "indoor": 1}, {"home": "Cleveland Browns", "away": "Indianapolis Colts", "neutral": false, "date": "2027-01-03", "name": "NFL Week 17", "rest_diff": 0.0, "indoor": 0}, {"home": "Carolina Panthers", "away": "Seattle Seahawks", "neutral": false, "date": "2027-01-03", "name": "NFL Week 17", "rest_diff": -2.0, "indoor": 0}, {"home": "Miami Dolphins", "away": "Buffalo Bills", "neutral": false, "date": "2027-01-03", "name": "NFL Week 17", "rest_diff": -2.0, "indoor": 0}, {"home": "Tampa Bay Buccaneers", "away": "Los Angeles Rams", "neutral": false, "date": "2027-01-03", "name": "NFL Week 17", "rest_diff": -2.0, "indoor": 0}, {"home": "Jacksonville Jaguars", "away": "Washington Commanders", "neutral": false, "date": "2027-01-03", "name": "NFL Week 17", "rest_diff": 0.0, "indoor": 0}, {"home": "Arizona Cardinals", "away": "Las Vegas Raiders", "neutral": false, "date": "2027-01-03", "name": "NFL Week 17", "rest_diff": 0.0, "indoor": 1}, {"home": "Chicago Bears", "away": "Detroit Lions", "neutral": false, "date": "2027-01-03", "name": "NFL Week 17", "rest_diff": 3.0, "indoor": 0}, {"home": "San Francisco 49ers", "away": "Philadelphia Eagles", "neutral": false, "date": "2027-01-03", "name": "NFL Week 17", "rest_diff": -3.0, "indoor": 0}, {"home": "Green Bay Packers", "away": "Houston Texans", "neutral": false, "date": "2027-01-04", "name": "NFL Week 17", "rest_diff": -1.0, "indoor": 0}, {"home": "Arizona Cardinals", "away": "San Francisco 49ers", "neutral": false, "date": "2027-01-10", "name": "NFL Week 18", "rest_diff": 0.0, "indoor": 1}, {"home": "Los Angeles Rams", "away": "Seattle Seahawks", "neutral": false, "date": "2027-01-10", "name": "NFL Week 18", "rest_diff": 0.0, "indoor": 1}, {"home": "Baltimore Ravens", "away": "Pittsburgh Steelers", "neutral": false, "date": "2027-01-10", "name": "NFL Week 18", "rest_diff": 3.0, "indoor": 0}, {"home": "New York Giants", "away": "Philadelphia Eagles", "neutral": false, "date": "2027-01-10", "name": "NFL Week 18", "rest_diff": 0.0, "indoor": 0}, {"home": "Buffalo Bills", "away": "New York Jets", "neutral": false, "date": "2027-01-10", "name": "NFL Week 18", "rest_diff": 0.0, "indoor": 0}, {"home": "New England Patriots", "away": "Miami Dolphins", "neutral": false, "date": "2027-01-10", "name": "NFL Week 18", "rest_diff": 0.0, "indoor": 0}, {"home": "Kansas City Chiefs", "away": "Las Vegas Raiders", "neutral": false, "date": "2027-01-10", "name": "NFL Week 18", "rest_diff": 0.0, "indoor": 0}, {"home": "Denver Broncos", "away": "Los Angeles Chargers", "neutral": false, "date": "2027-01-10", "name": "NFL Week 18", "rest_diff": 0.0, "indoor": 0}, {"home": "Indianapolis Colts", "away": "Jacksonville Jaguars", "neutral": false, "date": "2027-01-10", "name": "NFL Week 18", "rest_diff": 0.0, "indoor": 1}, {"home": "Green Bay Packers", "away": "Detroit Lions", "neutral": false, "date": "2027-01-10", "name": "NFL Week 18", "rest_diff": -1.0, "indoor": 0}, {"home": "Washington Commanders", "away": "Dallas Cowboys", "neutral": false, "date": "2027-01-10", "name": "NFL Week 18", "rest_diff": 0.0, "indoor": 0}, {"home": "Cincinnati Bengals", "away": "Cleveland Browns", "neutral": false, "date": "2027-01-10", "name": "NFL Week 18", "rest_diff": 3.0, "indoor": 0}, {"home": "Minnesota Vikings", "away": "Chicago Bears", "neutral": false, "date": "2027-01-10", "name": "NFL Week 18", "rest_diff": 0.0, "indoor": 1}, {"home": "Carolina Panthers", "away": "Atlanta Falcons", "neutral": false, "date": "2027-01-10", "name": "NFL Week 18", "rest_diff": 0.0, "indoor": 0}, {"home": "New Orleans Saints", "away": "Tampa Bay Buccaneers", "neutral": false, "date": "2027-01-10", "name": "NFL Week 18", "rest_diff": 0.0, "indoor": 1}, {"home": "Houston Texans", "away": "Tennessee Titans", "neutral": false, "date": "2027-01-10", "name": "NFL Week 18", "rest_diff": -1.0, "indoor": 1}], "demo": [{"label": "MIN at NE (2026-12-10)", "home": "New England Patriots", "away": "Minnesota Vikings", "neutral": false, "team": "away", "type": "spread", "line": -5.5, "odds": -110, "file_margin": -3.81, "file_cover": 0.232, "file_win": 0.382}, {"label": "ATL at CLE (2026-12-13)", "home": "Cleveland Browns", "away": "Atlanta Falcons", "neutral": false, "team": "home", "type": "spread", "line": -4.5, "odds": -110, "file_margin": 3.93, "file_cover": 0.482, "file_win": 0.621}, {"label": "CHI at MIA (2026-12-13)", "home": "Miami Dolphins", "away": "Chicago Bears", "neutral": false, "team": "away", "type": "spread", "line": -16.5, "odds": -110, "file_margin": 5.43, "file_cover": 0.192, "file_win": 0.665}, {"label": "DEN at NYJ (2026-12-13)", "home": "New York Jets", "away": "Denver Broncos", "neutral": false, "team": "away", "type": "spread", "line": -3.0, "odds": -110, "file_margin": 2.46, "file_cover": 0.483, "file_win": 0.577}, {"label": "HOU at WAS (2026-12-13)", "home": "Washington Commanders", "away": "Houston Texans", "neutral": false, "team": "away", "type": "spread", "line": -2.5, "odds": -110, "file_margin": 0.82, "file_cover": 0.447, "file_win": 0.526}, {"label": "IND at PHI (2026-12-13)", "home": "Philadelphia Eagles", "away": "Indianapolis Colts", "neutral": false, "team": "home", "type": "spread", "line": -3.0, "odds": -110, "file_margin": 3.56, "file_cover": 0.517, "file_win": 0.61}, {"label": "KC at CIN (2026-12-13)", "home": "Cincinnati Bengals", "away": "Kansas City Chiefs", "neutral": false, "team": "away", "type": "spread", "line": -2.5, "odds": -110, "file_margin": 0.91, "file_cover": 0.45, "file_win": 0.529}, {"label": "NO at CAR (2026-12-13)", "home": "Carolina Panthers", "away": "New Orleans Saints", "neutral": false, "team": "home", "type": "spread", "line": -5.5, "odds": -110, "file_margin": 5.27, "file_cover": 0.493, "file_win": 0.661}, {"label": "TB at BAL (2026-12-13)", "home": "Baltimore Ravens", "away": "Tampa Bay Buccaneers", "neutral": false, "team": "home", "type": "spread", "line": -2.5, "odds": -110, "file_margin": 5.64, "file_cover": 0.598, "file_win": 0.671}, {"label": "TEN at DET (2026-12-13)", "home": "Detroit Lions", "away": "Tennessee Titans", "neutral": false, "team": "home", "type": "spread", "line": -8.5, "odds": -110, "file_margin": 13.5, "file_cover": 0.653, "file_win": 0.856}, {"label": "LAC at LV (2026-12-13)", "home": "Las Vegas Raiders", "away": "Los Angeles Chargers", "neutral": false, "team": "home", "type": "spread", "line": -3.5, "odds": -110, "file_margin": 5.05, "file_cover": 0.549, "file_win": 0.654}, {"label": "LA at SF (2026-12-13)", "home": "San Francisco 49ers", "away": "Los Angeles Rams", "neutral": false, "team": "home", "type": "spread", "line": -5.5, "odds": -110, "file_margin": 4.15, "file_cover": 0.458, "file_win": 0.628}, {"label": "BUF at GB (2026-12-13)", "home": "Green Bay Packers", "away": "Buffalo Bills", "neutral": false, "team": "away", "type": "spread", "line": -2.5, "odds": -110, "file_margin": 2.65, "file_cover": 0.505, "file_win": 0.583}, {"label": "PIT at JAX (2026-12-14)", "home": "Jacksonville Jaguars", "away": "Pittsburgh Steelers", "neutral": false, "team": "home", "type": "spread", "line": -6.5, "odds": -110, "file_margin": 4.45, "file_cover": 0.436, "file_win": 0.637}]};              // NFL model, teams (by full name), aliases, upcoming games, demo week
+const NAMES = Object.keys(TEAMS);
+const NFL_NAMES = NFL ? Object.keys(NFL.teams) : [];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---------- the model (unchanged from the first version of this page)
+function erf(x) {            // Abramowitz-Stegun 7.1.26, error below 1.5e-7
+  const s = Math.sign(x); x = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * x);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return s * y;
+}
+const cdf = x => 0.5 * (1 + erf(x / Math.SQRT2));
+const probAbove = (margin, line, sd = MODEL.sd) => 1 - cdf((line - margin) / sd);   // P(actual margin > line)
+const implied = o => o < 0 ? -o / (-o + 100) : 100 / (o + 100);
+const decimalOdds = o => o < 0 ? 1 + 100 / -o : 1 + o / 100;
+const pct = p => (100 * p).toFixed(1) + "%";
+const pctTiny = p => p < 1e-6 ? "effectively 0%" : p < 0.001 ? "<0.1%" : pct(p);      // for combined parlay chances
+function money(x) {                                  // $1,234.56 below a million, then $12.5M, $4.2B, $3.1T, $86.7Q
+  if (!isFinite(x)) return "too large to show";
+  if (x < 1e6) return "$" + x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const units = [[1e15, "Q"], [1e12, "T"], [1e9, "B"], [1e6, "M"]];
+  const [v, u] = units.find(([v]) => x >= v);
+  const n = x / v;
+  return n >= 1e4 ? "$" + x.toExponential(1).replace("e+", "e") : "$" + (n >= 100 ? n.toFixed(0) : n.toFixed(1)) + u;
+}
+const barPct = p => p < 1e-6 ? "~0%" : p < 0.001 ? "<0.1%" : pct(p);                  // short form beside the bars
+const payClass = t => t.length > 10 ? " xlong" : t.length > 8 ? " long" : "";
+const sgn = x => (x >= 0 ? "+" : "") + x;
+function miles(a, b) {
+  const r = Math.PI / 180, dlat = (b.lat - a.lat) * r, dlon = (b.lon - a.lon) * r;
+  const q = Math.sin(dlat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dlon / 2) ** 2;
+  return 3958.8 * 2 * Math.asin(Math.sqrt(q));
+}
+function features(home, away, neutral) {
+  const H = TEAMS[home], A = TEAMS[away], f = {};
+  const d = (k) => (H[k] == null || A[k] == null) ? null : H[k] - A[k];
+  const net = (t, o, dd) => (t[o] == null || t[dd] == null) ? null : t[o] - t[dd];
+  const nd = (o, dd) => { const a = net(H, o, dd), b = net(A, o, dd); return a == null || b == null ? null : a - b; };
+  f.mov_elo_diff = H.elo - A.elo + (neutral ? 0 : 50);
+  f.ls_diff = d("ls"); f.off_diff = d("off"); f.def_diff = d("def");
+  f.ppa_diff = nd("off_ppa", "def_ppa"); f.off_ppa_diff = d("off_ppa");
+  f.def_ppa_diff = (H.def_ppa == null || A.def_ppa == null) ? null : -H.def_ppa + A.def_ppa;
+  f.success_rate_diff = nd("off_sr", "def_sr"); f.explosiveness_diff = nd("off_expl", "def_expl");
+  f.havoc_diff = (net(H, "def_havoc", "off_havoc") == null || net(A, "def_havoc", "off_havoc") == null) ? null :
+                 net(H, "def_havoc", "off_havoc") - net(A, "def_havoc", "off_havoc");
+  f.matchup_home = (H.off_ppa == null || A.def_ppa == null) ? null : H.off_ppa + A.def_ppa;
+  f.matchup_away = (A.off_ppa == null || H.def_ppa == null) ? null : A.off_ppa + H.def_ppa;
+  if (!neutral && H.lat != null && A.lat != null) {
+    f.away_travel_mi = miles(A, H);
+    f.tz_diff = Math.abs(Math.round(H.lon / 15) - Math.round(A.lon / 15));
+  } else { f.away_travel_mi = null; f.tz_diff = null; }
+  f.neutral_site = neutral ? 1 : 0;
+  const filled = [];
+  for (const k in MODEL.coef) if (f[k] == null) { f[k] = MODEL.fill[k]; filled.push(k); }
+  return { f, filled };
+}
+function homeMargin(home, away, neutral) {
+  const { f, filled } = features(home, away, neutral);
+  let m = MODEL.intercept;
+  for (const k in MODEL.coef) m += MODEL.coef[k] * f[k];
+  return { m, filled };
+}
+
+// ---------- display helpers (redesign): team abbreviations and probability bars
+const ABBR = { "Tennessee": "TENN", "Miami": "MIA", "Texas": "TEX", "Indiana": "IND", "BYU": "BYU", "Iowa": "IOWA",
+  "Boise State": "BSU", "Texas Tech": "TTU", "Alabama": "BAMA", "Ohio State": "OSU", "Michigan": "MICH", "Georgia": "UGA",
+  "LSU": "LSU", "Oregon": "ORE", "Notre Dame": "ND", "Penn State": "PSU", "USC": "USC", "Clemson": "CLEM",
+  "Florida State": "FSU", "Florida": "UF", "Oklahoma": "OU", "Texas A&M": "TAMU", "Ole Miss": "MISS", "Auburn": "AUB",
+  "Washington": "UW", "Utah": "UTAH", "Arizona State": "ASU", "Kansas State": "KSU", "SMU": "SMU", "Army": "ARMY",
+  "Navy": "NAVY", "Cincinnati": "CIN", "UConn": "CONN", "Miami (OH)": "M-OH", "Mississippi State": "MSST",
+  "Oklahoma State": "OKST", "Michigan State": "MSU", "Iowa State": "ISU", "North Carolina": "UNC", "NC State": "NCST",
+  "South Carolina": "SCAR", "Kentucky": "UK", "Missouri": "MIZZ", "Arkansas": "ARK", "Vanderbilt": "VAN",
+  "Wisconsin": "WIS", "Nebraska": "NEB", "Minnesota": "MINN", "Illinois": "ILL", "Northwestern": "NW", "Purdue": "PUR",
+  "Maryland": "MD", "Rutgers": "RUTG", "UCLA": "UCLA", "Louisville": "LOU", "Virginia Tech": "VT", "Georgia Tech": "GT",
+  "Boston College": "BC", "Wake Forest": "WAKE", "Syracuse": "SYR", "Pittsburgh": "PITT", "Duke": "DUKE",
+  "West Virginia": "WVU", "Kansas": "KU", "TCU": "TCU", "Baylor": "BAY", "Houston": "HOU", "UCF": "UCF",
+  "Colorado": "COLO", "Arizona": "ARIZ", "Tulane": "TULN", "Memphis": "MEM", "James Madison": "JMU",
+  "Florida Atlantic": "FAU", "Florida International": "FIU", "Middle Tennessee": "MTSU", "Western Kentucky": "WKU",
+  "Georgia Southern": "GASO", "Jacksonville State": "JVST", "Texas State": "TXST", "Fresno State": "FRES",
+  "San Diego State": "SDSU", "San José State": "SJSU", "Western Michigan": "WMU", "Central Michigan": "CMU",
+  "Eastern Michigan": "EMU", "Northern Illinois": "NIU", "Ball State": "BALL", "Kent State": "KENT", "Bowling Green": "BGSU",
+  "North Texas": "UNT", "South Alabama": "USA", "App State": "APP", "Appalachian State": "APP", "Louisiana": "ULL",
+  "Kennesaw State": "KENN", "Sam Houston": "SHSU", "New Mexico State": "NMSU", "Utah State": "USU", "Colorado State": "CSU",
+  "Washington State": "WSU", "Oregon State": "ORST", "Air Force": "AF", "Hawai'i": "HAW", "UNLV": "UNLV", "UTSA": "UTSA",
+  "UTEP": "UTEP", "Old Dominion": "ODU", "Coastal Carolina": "CCU", "Georgia State": "GAST", "Arkansas State": "ARST",
+  "Louisiana Tech": "LT", "Southern Miss": "USM", "Toledo": "TOL", "Buffalo": "BUFF", "Akron": "AKR", "Ohio": "OHIO",
+  "Massachusetts": "MASS", "Liberty": "LIB", "Delaware": "DEL", "Missouri State": "MOST", "Charlotte": "CLT",
+  "East Carolina": "ECU", "South Florida": "USF", "Temple": "TEM", "Tulsa": "TLSA", "Rice": "RICE", "UAB": "UAB" };
+const abbr = n => (NFL && NFL.teams[n] ? NFL.teams[n].code : null) || ABBR[n] || n.replace(/[^A-Za-z]/g, "").slice(0, 4).toUpperCase();
+function bars(model, book, cls) {
+  return `<div class="bars" aria-hidden="true">
+    <div class="barline"><span>Model</span><div class="bar"><i class="model ${cls}" style="width:${(100 * model).toFixed(1)}%"></i></div><span class="num">${pct(model)}</span></div>
+    <div class="barline"><span>Book</span><div class="bar"><i class="book" style="width:${(100 * book).toFixed(1)}%"></i></div><span class="num">${pct(book)}</span></div></div>`;
+}
+
+// ---------- NFL model (v1 ridge): the same kind of formula as college, with NFL team values
+function nflGame(home, away) {
+  return NFL.games.find(g => (g.home === home && g.away === away) || (g.home === away && g.away === home)) || null;
+}
+function nflFeatures(home, away, neutral) {
+  const H = NFL.teams[home], A = NFL.teams[away], M = NFL.model, f = {};
+  const d = k => (H[k] == null || A[k] == null) ? null : H[k] - A[k];
+  const ok = [H.off_epa, H.def_epa, A.off_epa, A.def_epa].every(x => x != null);
+  const net = (o, dd) => [H[o], H[dd], A[o], A[dd]].some(x => x == null) ? null : (H[o] - H[dd]) - (A[o] - A[dd]);
+  f.mov_elo_diff = H.elo - A.elo + (neutral ? 0 : M.hfa);
+  f.ls_diff = d("ls"); f.off_diff = d("off"); f.def_diff = d("def");
+  f.epa_diff = net("off_epa", "def_epa"); f.off_epa_diff = d("off_epa");
+  f.def_epa_diff = ok ? -H.def_epa + A.def_epa : null;
+  f.success_rate_diff = net("off_sr", "def_sr"); f.explosiveness_diff = net("off_expl", "def_expl");
+  f.matchup_home = ok ? H.off_epa + A.def_epa : null; f.matchup_away = ok ? A.off_epa + H.def_epa : null;
+  const g = nflGame(home, away);
+  f.rest_diff = g && g.rest_diff != null ? (g.home === home ? g.rest_diff : -g.rest_diff) : null;
+  f.neutral_site = neutral ? 1 : 0;
+  f.indoor = g ? g.indoor : (!neutral && H.indoor_share > 0.5 ? 1 : 0);
+  f.wind_mph = f.indoor ? 0 : null; f.temp_f = null; f.precip_in = f.indoor ? 0 : null;
+  const filled = [];
+  for (const k in M.coef) if (f[k] == null) { f[k] = M.fill[k]; filled.push(k); }
+  return { f, filled };
+}
+function nflHomeMargin(home, away, neutral) {
+  const { f, filled } = nflFeatures(home, away, neutral);
+  let m = NFL.model.intercept;
+  for (const k in NFL.model.coef) m += NFL.model.coef[k] * f[k];
+  return { m, filled };
+}
+// One place that knows each live sport: its model, teams, schedule and names. Legs saved before NFL existed have
+// no sport and are college football.
+const SPORTDATA = { cfb: { model: MODEL, teams: TEAMS, games: GAMES, names: NAMES, unit: "FBS teams", homeMargin } };
+if (NFL) SPORTDATA.nfl = { model: NFL.model, teams: NFL.teams, games: NFL.games, names: NFL_NAMES, unit: "NFL teams", homeMargin: nflHomeMargin };
+const SD = sp => SPORTDATA[sp || "cfb"] || SPORTDATA.cfb;
+
+// ---------- legs
+// A leg: sport, team bet on, opponent, where the team plays (home, away, neutral), type, line (spread only), odds, date.
+function teamMargin(team, opp, where, sp) {
+  const hm = SD(sp).homeMargin;
+  if (where === "neutral") {        // no home side: average the two orientations so neither team gets the home intercept
+    const a = hm(team, opp, true), b = hm(opp, team, true);
+    return { m: (a.m - b.m) / 2, filled: [...new Set([...a.filled, ...b.filled])] };
+  }
+  if (where === "home") return hm(team, opp, false);
+  const r = hm(opp, team, false);
+  return { m: -r.m, filled: r.filled };
+}
+function verdictFor(edge) { return edge >= 0.03 ? ["VALUE", "value"] : edge <= -0.03 ? ["BAD VALUE", "bad"] : ["FAIR", "fair"]; }
+function evaluate(leg) {
+  const D = SD(leg.sport);
+  if (!leg.opp || !D.teams[leg.opp] || !D.teams[leg.team]) return null;
+  const { m, filled } = teamMargin(leg.team, leg.opp, leg.where, leg.sport);
+  const sd = D.model.sd;
+  const win = probAbove(m, 0, sd);
+  const cover = leg.type === "spread" ? probAbove(m, -leg.line, sd) : null;
+  const p = leg.type === "spread" ? cover : win, imp = implied(leg.odds), edge = p - imp;
+  const [verdict, cls] = verdictFor(edge);
+  return { m, lo: m - sd, hi: m + sd, sd, win, cover, p, imp, edge, verdict, cls, filled };
+}
+const legText = l => l.type === "spread" ? `${l.team} ${l.line === 0 ? "pick" : sgn(l.line)}` : `${l.team} ML`;
+const oddsText = o => sgn(o);
+function findGame(team, sp) { return SD(sp || sport).games.find(g => g.home === team || g.away === team) || null; }
+const gameOf = (a, b, sp) => SD(sp || sport).games.find(x => (x.home === a && x.away === b) || (x.home === b && x.away === a));
+function newLeg(team, type, line, odds, extra) {
+  const sp = (extra && extra.sport) || sport;
+  const leg = { id: Math.random().toString(36).slice(2), sport: sp, team, type, line: type === "spread" ? line : null, odds,
+                opp: null, where: "home", date: null, game: "", notes: [] };
+  const g = findGame(team, sp);
+  if (g) {
+    leg.opp = g.home === team ? g.away : g.home;
+    leg.where = g.neutral ? "neutral" : (g.home === team ? "home" : "away");
+    leg.date = g.date; leg.game = g.name;
+  }
+  return Object.assign(leg, extra || {});
+}
+
+// ---------- paste (paste fix): reads real sportsbook slips, where one leg spans several lines, and the
+// one-line form "Tennessee -4.5 -110". Lines are grouped into leg blocks (a blank line or a new team line starts a
+// new block); each block becomes one leg or one short error.
+const ALIASES = { "miami fl": "Miami", "miami (fl)": "Miami", "miami florida": "Miami", "miami (florida)": "Miami",
+  "miami oh": "Miami (OH)", "miami ohio": "Miami (OH)", "miami (ohio)": "Miami (OH)", "hawaii": "Hawai'i",
+  "san jose state": "San José State", "san jose st": "San José State", "appalachian state": "App State",
+  "texas a and m": "Texas A&M", "texas am": "Texas A&M", "connecticut": "UConn", "mississippi": "Ole Miss",
+  "southern mississippi": "Southern Miss", "fiu": "Florida International", "fau": "Florida Atlantic",
+  "usf": "South Florida", "ucf knights": "UCF", "north carolina state": "NC State", "byu cougars": "BYU",
+  "brigham young": "BYU", "southern california": "USC", "louisiana lafayette": "Louisiana", "ul lafayette": "Louisiana",
+  "louisiana monroe": "UL Monroe", "ulm": "UL Monroe", "massachusetts": "UMass", "umass": "UMass" };
+const normName = s => s.toLowerCase().replace(/\./g, "").replace(/\s+/g, " ").trim().replace(/ st$/, " state");
+const KEYCACHE = {};
+function keysFor(sp) {               // every spelling we accept for the sport, mapped to the model's name; longest first
+  if (KEYCACHE[sp]) return KEYCACHE[sp];
+  const k = {}, D = SD(sp), al = sp === "nfl" ? NFL.aliases : ALIASES;
+  for (const n of D.names) k[normName(n)] = n;
+  for (const a in al) if (D.teams[al[a]]) k[a] = al[a];
+  return (KEYCACHE[sp] = Object.keys(k).sort((a, b) => b.length - a.length).map(a => [a, k[a]]));
+}
+function resolveTeam(text) {         // whole text is a team name
+  const t = normName(text);
+  const hit = keysFor(sport).find(([a]) => a === t);
+  return hit ? hit[1] : null;
+}
+function matchTeam(text) {           // text starts with a team name: [model name, rest of the text]
+  const t = text.toLowerCase().replace(/\s+/g, " ").trim();
+  for (const [a, n] of keysFor(sport)) {
+    for (const cand of [a, a.replace(/ state$/, " st"), a.replace(/ state$/, " st.")]) {
+      if (t === cand || t.startsWith(cand + " ")) return [n, text.trim().slice(cand.length).trim()];
+    }
+  }
+  return null;
+}
+const IGNORE = /^(\$|\$?\s*\d+\.\d\d|stake.*|place bet.*|to win.*|to pay.*|total.*|payout.*|wager.*|risk.*|remove( all)?|clear( all)?|bet ?slip|singles|parlay|straight( bet)?|odds|edit|open bets?|my bets|settled|cash ?out.*|bet id.*|ticket.*)$/i;
+const TYPE_RE = /^(moneyline|money line|ml|spread|point spread|handicap)(\s+([+-]?\d+(\.\d+)?|pk|pick))?$/i;
+const NUM_RE = /^[+-]?\d+(\.\d+)?$/;
+function lineKind(line) {
+  if (!line) return { kind: "blank" };
+  if (IGNORE.test(line)) return { kind: "ignore" };
+  const tm = line.match(TYPE_RE);
+  if (tm) return { kind: "type", type: /^(spread|point|handicap)/i.test(tm[1]) ? "spread" : "moneyline",
+                   num: tm[3] == null ? null : /^p/i.test(tm[3]) ? 0 : parseFloat(tm[3]) };
+  const parts = line.split(/\s+(?:@|at|vs\.?|v)\s+/i);
+  if (parts.length === 2) {
+    // An "@" line is either the matchup ("Baylor @ Missouri") or, in bowl slips, the venue ("Texas Bowl @ Houston, TX").
+    // The caller decides: the first "@" line in a block is the matchup, later ones are venue. A line that names a
+    // bowl or similar event is venue wherever it appears.
+    const neutral = /\svs\.?\s|\sv\s/i.test(line);
+    const side = x => resolveTeam(x) || (matchTeam(x) || [null])[0];   // also allows mascots: "Iowa Hawkeyes"
+    const a = side(parts[0]), h = side(parts[1]);
+    if (a && h && /\d/.test(parts[1])) return { kind: "other" };       // "Iowa vs Tennessee -205": left to the fallback
+    const venueLike = /\b(bowl|classic|championship|kickoff|playoff|showdown|series|stadium|field|dome|center)\b/i.test(parts[0]);
+    const venue = `${parts[0]}, ${parts[1].replace(/\s([A-Z]{2})$/, ", $1")}`;
+    return { kind: "at", away: a, home: h, awayName: parts[0], homeName: parts[1], neutral, venueLike, venue };
+  }
+  const toks = line.split(/\s+/);
+  if (toks.every(x => NUM_RE.test(x) || /^(pk|pick|ml)$/i.test(x))) return { kind: "nums", toks };
+  const m = matchTeam(line);
+  if (m) return { kind: "team", team: m[0], toks: m[1] ? m[1].split(/\s+/) : [] };
+  return { kind: "other" };
+}
+function readBlock(b) {
+  const name = b.team || `"${b.lines[0]}"`;
+  const fail = why => ({ error: `Could not read the ${name} leg: ${why}.` });
+  // a team in the matchup that the model does not rate: say so, before looking at odds
+  if (b.matchup && (!b.matchup.away || !b.matchup.home)) {
+    const missing = [!b.matchup.away && b.matchup.awayName, !b.matchup.home && b.matchup.homeName].filter(Boolean).join(" and ");
+    return { error: `Could not check the ${b.team || "pasted"} leg: ${missing} ${missing.includes(" and ") ? "are" : "is"} not in the model (it rates ${SD(sport).names.length} ${SD(sport).unit}), so this leg can't be checked.` };
+  }
+  if (!b.team) return { error: `Could not read "${b.lines[0]}": no team in the model matches that name.` };
+  let type = b.type, line = null, odds = null, ml = false;
+  const nums = [];
+  for (const t of b.toks) {
+    if (/^ml$/i.test(t)) ml = true;
+    else if (/^(pk|pick)$/i.test(t)) nums.push(["line", 0]);
+    else if (NUM_RE.test(t)) { const v = parseFloat(t); nums.push([Number.isInteger(v) && Math.abs(v) >= 100 ? "odds" : "line", v]); }
+    else if (/\d/.test(t)) return fail(`"${t}" is not a line or odds`);
+  }
+  if (ml && !type) type = "moneyline";
+  if (b.typeNum != null) nums.unshift(["line", b.typeNum]);
+  // a pair "-4.5 -110" is line then odds; otherwise each number is classed by size
+  for (const [k, v] of nums) {
+    if (k === "odds" && odds == null) odds = v;
+    else if (k === "line" && line == null && type !== "moneyline") line = v;
+    else if (k === "line" && odds == null && line != null) return fail(`${v} is not American odds (use -110 or +150)`);
+    else if (k === "line" && type === "moneyline") return fail(`${v} is not American odds (use -110 or +150)`);
+  }
+  if (!type) type = line != null ? "spread" : "moneyline";
+  const notes = [];
+  if (type === "spread" && line == null) return fail("it says Spread but no spread number was found (for example Tennessee -4.5)");
+  if (odds == null) {
+    if (b.single && type === "spread") { odds = -110; notes.push("no odds given, -110 assumed"); }
+    else return fail("no odds found");
+  }
+  if (type === "spread" && Math.abs(line) > 70) return fail(`a spread of ${line} looks wrong`);
+  const extra = { notes };
+  if (b.matchup) {
+    const { away, home } = b.matchup;
+    if (b.team !== away && b.team !== home) return fail(`${b.team} is not in the game ${away} @ ${home}`);
+    const g = gameOf(home, away);
+    extra.opp = b.team === home ? away : home;
+    extra.where = (g && g.neutral) || b.matchup.neutral || b.venue ? "neutral" : (b.team === home ? "home" : "away");
+    extra.date = g ? g.date : null; extra.game = b.venue || (g ? g.name : "");
+  } else if (b.venue) { extra.where = "neutral"; extra.game = b.venue; }
+  if (b.venue) extra.notes.push(`neutral site (${b.venue}): no home advantage`);
+  return { leg: newLeg(b.team, type, type === "spread" ? line : null, odds, extra) };
+}
+const cleanPaste = text => text.replace(/[\u2212\u2012\u2013\u2014\uFE63\uFF0D]/g, "-").replace(/\u00a0/g, " ")
+  .replace(/\(\s*([+-]?\d+(\.\d+)?)\s*\)/g, " $1 ").replace(/(\d),(\d{3})/g, "$1$2").replace(/,/g, " ");
+function parseSlip(text) {
+  const strict = parseStrict(text);
+  if (strict.legs.length) return strict;
+  const loose = parseLoose(text);
+  return loose.legs.length ? loose : strict;
+}
+
+// Tolerant fallback for messy pastes (DraftKings and the like), used only when the strict block parse finds no
+// legs: find every team name and every American odds number anywhere in the text, then give each odds number the
+// nearest team within 3 lines. If both teams of a game are near and the pick is unclear, take the closer one and
+// mark the leg CHECK ME.
+function parseLoose(text) {
+  const lines = cleanPaste(text).split(/\r?\n/).map(l => l.replace(/\s+/g, " ").trim());
+  const mentions = [], odds = [];
+  lines.forEach((line, li) => {
+    const low = line.toLowerCase(), taken = new Array(low.length).fill(false);
+    for (const [a, n] of keysFor(sport)) {          // longest names first, no overlaps
+      let from = 0, at;
+      while ((at = low.indexOf(a, from)) >= 0) {
+        const end = at + a.length, okL = at === 0 || /[^a-z0-9]/.test(low[at - 1]), okR = end === low.length || /[^a-z0-9]/.test(low[end]);
+        if (okL && okR && !taken.slice(at, end).some(Boolean)) { taken.fill(true, at, end); mentions.push({ li, at, end, team: n }); }
+        from = at + 1;
+      }
+    }
+    const re = /(\$\s*)?([+-]\d+(?:\.\d+)?)/g; let m;          // odds carry a sign: -110, +150
+    while ((m = re.exec(line))) {
+      const after = line[m.index + m[0].length] || "", before = line[m.index - 1] || "";
+      if (m[1] || /[:\/.]/.test(after) || /[:\/]/.test(before)) continue;   // dollar amounts, times, dates
+      const v = parseFloat(m[2]);
+      if (Number.isInteger(v) && Math.abs(v) >= 100 && Math.abs(v) <= 100000) odds.push({ li, at: m.index, v });
+    }
+  });
+  const legs = [], errors = [], used = new Set();
+  for (const o of odds) {
+    const near = mentions.filter(t => Math.abs(t.li - o.li) <= 3)
+      .map(t => Object.assign({}, t, { d: Math.abs(t.li - o.li) * 1000 + (t.li === o.li ? Math.abs(o.at - t.end) : 500) }))
+      .sort((a, b) => a.d - b.d);
+    if (!near.length) continue;
+    const pick = near[0];
+    if (used.has(pick.team)) continue;
+    let line = null;                               // spread: a signed small number between the team and the odds
+    if (pick.li === o.li) {
+      const mid = lines[o.li].slice(Math.min(pick.end, o.at), Math.max(pick.end, o.at));
+      const sm = mid.match(/(^|\s)([+-]\d+(\.\d+)?|pk|pick)(?=\s|$)/i);
+      if (sm) line = /^p/i.test(sm[2]) ? 0 : parseFloat(sm[2]);
+    }
+    const type = line != null && Math.abs(line) <= 70 ? "spread" : "moneyline";
+    const ctx = lines.slice(Math.max(0, o.li - 3), o.li + 4).join(" ").toLowerCase();
+    used.add(pick.team);
+    if (type === "moneyline" && /spread/.test(ctx) && !/moneyline|money line/.test(ctx)) {
+      errors.push(`Could not read the ${pick.team} leg: it looks like a spread but no spread number was found.`); continue;
+    }
+    const extra = { notes: ["read from a messy paste"] };
+    const opp = near.map(t => t.team).find(t => t !== pick.team);
+    if (opp) {
+      const g = gameOf(pick.team, opp);
+      if (g) { extra.opp = opp; extra.where = g.neutral ? "neutral" : (g.home === pick.team ? "home" : "away"); extra.date = g.date; extra.game = g.name; }
+      extra.check = true;
+      extra.notes.push(`CHECK ME: ${pick.team} and ${opp} are both near these odds; ${pick.team} was the closer one`);
+    }
+    legs.push(newLeg(pick.team, type, type === "spread" ? line : null, o.v, extra));
+  }
+  if (!legs.length && !errors.length) errors.push("Could not find any legs: no team name in the model with American odds near it.");
+  return { legs, errors };
+}
+
+function parseStrict(text) {
+  const clean = cleanPaste(text);
+  const blocks = [], errors = [];
+  let cur = null;
+  const close = () => { if (cur && (cur.team || cur.lines.length)) blocks.push(cur); cur = null; };
+  const open = () => (cur = cur || { team: null, toks: [], type: null, typeNum: null, matchup: null, lines: [], kinds: 0 });
+  const hasOdds = b => b.toks.some(t => NUM_RE.test(t) && Number.isInteger(parseFloat(t)) && Math.abs(parseFloat(t)) >= 100);
+  for (const raw of clean.split(/\r?\n/).filter(l => !/^\s*more info\s*$/i.test(l))) {
+    const line = raw.replace(/\s+/g, " ").trim(), k = lineKind(line);
+    if (k.kind === "blank") { if (cur && hasOdds(cur)) close(); continue; }   // a blank line before the odds does not split a leg
+    if (k.kind === "ignore") continue;
+    if (k.kind === "team") {
+      if (cur && cur.team) close();
+      // a block that so far has only a matchup or type line (DraftKings puts the game first) takes this team as its pick
+      open(); cur.team = k.team; cur.toks = k.toks; cur.lines.push(line); cur.kinds++; continue;
+    }
+    if (k.kind === "other") {
+      // a line that looks like a whole leg ("Foo State -3 -110") but names no team we know: its own error
+      if (/^[a-z].*\s([+-]?\d+(\.\d+)?|ml)$/i.test(line)) { errors.push(`Could not read "${line}": no team in the model matches that name.`); continue; }
+      continue;                       // labels, dates and other slip text are skipped
+    }
+    open(); cur.lines.push(line); cur.kinds++;
+    if (k.kind === "type") { cur.type = k.type; cur.typeNum = k.num; }
+    else if (k.kind === "at") { if (cur.matchup || k.venueLike) { if (!cur.venue) cur.venue = k.venue; } else cur.matchup = k; }
+    else if (k.kind === "nums") cur.toks = cur.toks.concat(k.toks);
+  }
+  close();
+  const legs = [];
+  for (const b of blocks) {
+    b.single = b.kinds === 1;
+    const r = readBlock(b);
+    if (r.error) errors.push(r.error); else legs.push(r.leg);
+  }
+  return { legs, errors };
+}
+
+// ---------- CSV
+function csvRows(text) {
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim() !== ""));
+}
+function legsFromCSV(text) {
+  const rows = csvRows(text), legs = [], errors = [];
+  if (!rows.length) return { legs, errors: ["the file is empty"] };
+  const head = rows[0].map(h => h.trim().toLowerCase()), col = n => head.indexOf(n);
+  const num = s => (s == null || String(s).trim() === "") ? null : Number(String(s).trim());
+  rows.slice(1).forEach((r, i) => {
+    const n = i + 2, get = k => col(k) >= 0 ? (r[col(k)] || "").trim() : "";
+    if (col("favorite") >= 0) {                 // lines.csv layout: game, date, favorite, spread, moneyline
+      const team = resolveTeam(get("favorite"));
+      if (!team) return errors.push(`row ${n}: "${get("favorite")}" is not a team in the model`);
+      const spread = num(get("spread")), ml = num(get("moneyline"));
+      const extra = { notes: [] };
+      const parts = get("game").split(" at ");
+      if (parts.length === 2) {
+        const [away, home] = parts.map(x => resolveTeam(x));
+        if (away && home) { extra.opp = team === home ? away : home; extra.where = team === home ? "home" : "away"; }
+      }
+      if (get("date")) extra.date = get("date");
+      if (spread != null && !isNaN(spread)) { extra.notes.push("no spread odds in the file, -110 assumed"); legs.push(newLeg(team, "spread", spread, -110, extra)); }
+      else if (ml != null && !isNaN(ml)) legs.push(newLeg(team, "moneyline", null, ml, extra));
+      else errors.push(`row ${n}: no spread or moneyline`);
+    } else if (col("team") >= 0) {              // team, type, line, odds
+      const team = resolveTeam(get("team"));
+      if (!team) return errors.push(`row ${n}: "${get("team")}" is not a team in the model`);
+      const type = /^m/i.test(get("type")) ? "moneyline" : "spread", line = num(get("line")), odds = num(get("odds"));
+      if (odds == null || isNaN(odds) || Math.abs(odds) < 100) return errors.push(`row ${n}: odds "${get("odds")}" are not American odds`);
+      if (type === "spread" && (line == null || isNaN(line))) return errors.push(`row ${n}: a spread needs a line`);
+      legs.push(newLeg(team, type, line, odds));
+    } else errors.push("no team or favorite column in the header row");
+  });
+  return { legs, errors };
+}
+
+// ---------- slip
+const SLIP_KEY = "bet-checker-slip-v1", LOG_KEY = "bet-checker-log-v3";
+const load = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let slip = load(SLIP_KEY);
+// A duplicate is the same team, bet type, line and odds (and opponent where both are known), against the slip
+// or against an earlier leg in the same batch. Duplicates are skipped and counted, never added.
+const legKey = l => [l.sport || "cfb", l.team, l.type, l.type === "spread" ? l.line : "", l.odds].join("|");
+const sameLeg = (a, b) => legKey(a) === legKey(b) && (!a.opp || !b.opp || a.opp === b.opp);
+function addLegs(legs) {
+  const added = [];
+  let dups = 0;
+  for (const l of legs) { if (slip.some(x => sameLeg(x, l)) || added.some(x => sameLeg(x, l))) dups++; else added.push(l); }
+  slip = slip.concat(added); save(SLIP_KEY, slip); renderSlip();
+  return { added: added.length, dups };
+}
+function updateLeg(id, patch) { slip = slip.map(l => l.id === id ? Object.assign({}, l, patch) : l); save(SLIP_KEY, slip); renderSlip(); }
+
+function renderParlay() {
+  const ev = slip.map(evaluate).filter(Boolean), el = $("parlay");
+  if (!slip.length) { el.innerHTML = `<div class="card"><p class="muted" style="margin:0">No legs yet. Paste your slip, upload a CSV, tap a CFP game below, or add one leg by hand.</p></div>`; return; }
+  if (ev.length < slip.length) { el.innerHTML = `<div class="card parlay"><p style="margin:0">${slip.length} legs. Pick an opponent for every leg to see the parlay.</p></div>`; return; }
+  const p = ev.reduce((a, e) => a * e.p, 1), imp = ev.reduce((a, e) => a * e.imp, 1);
+  const dec = slip.reduce((a, l) => a * decimalOdds(l.odds), 1);
+  const cls = verdictFor(p - imp)[1];
+  el.innerHTML = `<div class="card parlay">
+    <div class="muted">${slip.length === 1 ? "1 Leg" : slip.length + "-Leg Parlay"}</div>
+    <div class="pgrid">
+      <div><div class="muted lbl">$1 Pays (Total)</div><div class="pay${payClass(money(dec))}">${money(dec)}</div></div>
+      <div><div class="muted lbl">$5 Pays (Total)</div><div class="pay${payClass(money(5 * dec))}">${money(5 * dec)}</div></div>
+      <div><div class="muted lbl">Model Hit Chance</div><div class="big${payClass(pctTiny(p))}">${pctTiny(p)}</div></div>
+      <div><div class="muted lbl">Books' Implied Chance</div><div class="big${payClass(pctTiny(imp))}">${pctTiny(imp)}</div></div>
+    </div>
+    ${bars(p, imp, cls).replace(`>${pct(p)}<`, `>${barPct(p)}<`).replace(`>${pct(imp)}<`, `>${barPct(imp)}<`)}
+    ${slip.length > 10 ? `<p class="toomany">${slip.length} legs is not a realistic parlay. The combined chance is effectively zero and the payout is arithmetic, not an expectation.</p>` : ""}
+    <div class="muted">Legs multiplied together as if independent. That overstates the chance when legs are in the same game. Payout is from the odds you entered, stake included.</div>
+  </div>`;
+}
+
+function legCard(l) {
+  const e = evaluate(l), where = { home: "at home", away: "away", neutral: "neutral site" }[l.where];
+  const top = `<div class="legtop"><div class="legid"><span class="abbr">${esc(abbr(l.team))}</span><div><div class="legname">${esc(legText(l))} <span class="odds num">${esc(oddsText(l.odds))}</span></div>
+      <div class="muted">${l.opp ? `vs ${esc(l.opp)}, ${where}` : "opponent not picked yet"}${l.date ? ", " + esc(l.date) : ""}${l.game ? ", " + esc(l.game) : ""}</div></div></div>
+      <div style="text-align:right">${e ? `<span class="chip ${e.cls}">${e.verdict}</span>` : ""}${l.check ? `<div><span class="chip check" title="Pick guessed from a messy paste">CHECK ME</span></div>` : ""}</div></div>`;
+  const nums = e ? `<div class="nums">
+      <div class="stat"><span class="muted">Model ${l.type === "spread" ? "Cover" : "Win"}</span><b>${pct(e.p)}</b></div>
+      <div class="stat"><span class="muted">Book Implied</span><b>${pct(e.imp)}</b></div>
+      <div class="stat"><span class="muted">Edge, Pct Pts</span><b class="${e.edge >= 0.03 ? "up" : e.edge <= -0.03 ? "down" : ""}">${sgn((100 * e.edge).toFixed(1))}</b></div></div>
+    ${bars(e.p, e.imp, e.cls)}
+    <div class="fine">Predicted margin ${esc(l.team)} ${sgn(e.m.toFixed(1))} points, plausible range ${sgn(e.lo.toFixed(0))} to ${sgn(e.hi.toFixed(0))} (plus or minus one residual SD, ${e.sd.toFixed(1)}). Win chance ${pct(e.win)}. Break-even at ${esc(oddsText(l.odds))}: ${pct(e.imp)}${l.odds === -110 ? "" : " (at -110 it is 52.4%)"}.</div>
+    ${e.filled.length ? `<div class="fine">Not known for this matchup, training average used: ${e.filled.join(", ")}.</div>` : ""}` :
+    `<div class="rowctl" style="display:block"><label>Opponent for ${esc(l.team)}</label><input data-opp="${l.id}" autocomplete="off" placeholder="Type a few letters"><div class="picklist" data-opplist="${l.id}"></div></div>`;
+  const notes = l.notes && l.notes.length ? `<div class="muted">${l.notes.map(esc).join("; ")}</div>` : "";
+  const ctl = `<div class="rowctl">
+      <div class="seg"><button data-type="spread" data-id="${l.id}" class="${l.type === "spread" ? "on" : ""}">Spread</button><button data-type="moneyline" data-id="${l.id}" class="${l.type === "moneyline" ? "on" : ""}">ML</button></div>
+      <span class="${l.type === "spread" ? "" : "hidden"}" data-linebox="${l.id}"><label>${esc(l.team)} Line</label><input type="number" step="0.5" inputmode="decimal" data-line="${l.id}" value="${l.line == null ? "" : l.line}"></span>
+      <span><label>Odds</label><input type="number" step="1" inputmode="numeric" data-odds="${l.id}" value="${l.odds}"></span>
+    </div>
+    <details><summary>More: Venue, Log, Remove</summary>
+      <div class="rowctl"><label>Where ${esc(l.team)} Plays</label>
+        <select data-where="${l.id}" style="width:auto">${["home", "away", "neutral"].map(w => `<option value="${w}"${w === l.where ? " selected" : ""}>${{ home: "Home", away: "Away", neutral: "Neutral site" }[w]}</option>`).join("")}</select></div>
+      <div class="rowctl"><button class="small ghost" data-log="${l.id}" ${e ? "" : "disabled"}>Save to Bet Log</button><button class="small danger" data-remove="${l.id}">Remove Leg</button></div>
+    </details>`;
+  return `<div class="legrow ${e ? e.cls : ""}" data-leg="${l.id}">${top}${nums}${notes}${ctl}</div>`;
+}
+
+function renderSlip() {
+  renderParlay();
+  const ready = slip.length && slip.every(l => evaluate(l));
+  const dec = slip.reduce((a, l) => a * decimalOdds(l.odds), 1);
+  $("slip").innerHTML = slip.length ? `<div class="card slipcard"><div class="leglist">${slip.map(legCard).join("")}</div>
+    <div class="payrow"><span>${slip.length === 1 ? "Single" : slip.length + "-Leg Parlay"}, $1 Pays</span><span class="pay">${ready ? money(dec) : "pick opponents"}</span></div>
+    <div class="slipactions"><button class="ghost small" id="logall">Save All Legs to the Bet Log</button></div></div>` : "";
+  const lone = id => slip.find(l => l.id === id);
+  $("slip").querySelectorAll("[data-type]").forEach(b => b.onclick = () => {
+    const l = lone(b.dataset.id), t = b.dataset.type;
+    updateLeg(l.id, { type: t, line: t === "spread" ? (l.line == null ? 0 : l.line) : null });
+  });
+  $("slip").querySelectorAll("[data-line]").forEach(i => i.onchange = () => { const v = parseFloat(i.value); if (isFinite(v)) updateLeg(i.dataset.line, { line: v }); });
+  $("slip").querySelectorAll("[data-odds]").forEach(i => i.onchange = () => { const v = parseFloat(i.value); if (isFinite(v) && Math.abs(v) >= 100) updateLeg(i.dataset.odds, { odds: v }); });
+  $("slip").querySelectorAll("[data-where]").forEach(s => s.onchange = () => updateLeg(s.dataset.where, { where: s.value }));
+  $("slip").querySelectorAll("[data-remove]").forEach(b => b.onclick = () => { slip = slip.filter(l => l.id !== b.dataset.remove); save(SLIP_KEY, slip); renderSlip(); });
+  $("slip").querySelectorAll("[data-log]").forEach(b => b.onclick = () => { logLegs([lone(b.dataset.log)]); b.textContent = "Saved"; });
+  $("slip").querySelectorAll("[data-opp]").forEach(i => picker(i, $("slip").querySelector(`[data-opplist="${i.dataset.opp}"]`),
+    n => updateLeg(i.dataset.opp, { opp: n }), n => n !== lone(i.dataset.opp).team));
+  if ($("logall")) $("logall").onclick = () => { logLegs(slip.filter(l => evaluate(l))); $("logall").textContent = "Saved"; };
+}
+
+// ---------- searchable team picker
+function picker(input, list, onPick, allow) {
+  const show = () => {
+    const q = input.value.trim().toLowerCase();
+    if (!q) { list.innerHTML = ""; return; }
+    const hits = SD(sport).names.filter(n => (!allow || allow(n)) && n.toLowerCase().includes(q))
+      .sort((a, b) => a.toLowerCase().indexOf(q) - b.toLowerCase().indexOf(q) || a.localeCompare(b)).slice(0, 8);
+    list.innerHTML = hits.length ? hits.map(n => `<button class="ghost" data-n="${esc(n)}">${esc(n)}</button>`).join("") : `<span class="muted">No team matches "${esc(input.value)}".</span>`;
+    list.querySelectorAll("button").forEach(b => b.onclick = () => { input.value = b.dataset.n; list.innerHTML = ""; onPick(b.dataset.n); });
+  };
+  input.addEventListener("input", show);
+}
+
+// ---------- Undo bar: destructive one-tap actions can be taken back for 10 seconds (not after a reload)
+let undoTimer = null;
+function offerUndo(text, restore) {
+  clearTimeout(undoTimer);
+  $("undotext").textContent = text + " ";
+  $("undo").classList.remove("hidden");
+  $("undobtn").onclick = () => { clearTimeout(undoTimer); $("undo").classList.add("hidden"); restore(); };
+  undoTimer = setTimeout(() => $("undo").classList.add("hidden"), 10000);
+}
+// Refresh: re-read the saved slip and log and redraw everything, as a manual backup for the automatic redraws
+function refreshAll() {
+  slip = load(SLIP_KEY); renderSlip(); renderLog();
+  const b = $("refresh"); b.textContent = "Refreshed"; setTimeout(() => (b.textContent = "Refresh"), 1200);
+}
+
+// ---------- two-tap confirmation (no pop-up dialogs)
+function armed(btn, label, action) {
+  let timer = null;
+  btn.onclick = () => {
+    if (btn.classList.contains("armed")) { clearTimeout(timer); btn.classList.remove("armed"); btn.textContent = label; action(); return; }
+    btn.classList.add("armed"); btn.textContent = "Tap Again to Confirm";
+    timer = setTimeout(() => { btn.classList.remove("armed"); btn.textContent = label; }, 4000);
+  };
+}
+
+// ---------- bet log
+function logLegs(legs) {
+  const log = load(LOG_KEY);
+  for (const l of legs) {
+    const e = evaluate(l);
+    if (!e) continue;
+    log.push({ when: new Date().toLocaleString(), date: l.date || "", leg: `${legText(l)} (${oddsText(l.odds)}) vs ${l.opp}`,
+               modelP: e.p, imp: e.imp, edge: e.edge, verdict: e.verdict.toLowerCase(), result: "pending" });
+  }
+  save(LOG_KEY, log); renderLog();
+}
+function renderLog() {
+  const l = load(LOG_KEY);
+  $("log").innerHTML = l.map((r, i) => `<tr><td>${esc(r.date || "")}</td><td>${esc(r.leg)}</td><td>${pct(r.modelP)}</td><td>${pct(r.imp)}</td>
+    <td>${r.edge == null ? "" : sgn((100 * r.edge).toFixed(1)) + " pct pts"}</td><td>${esc(r.verdict)}</td>
+    <td><select data-i="${i}" style="min-height:36px;width:auto">${["pending", "win", "loss", "push"].map(o => `<option${o === r.result ? " selected" : ""}>${o}</option>`).join("")}</select></td></tr>`).join("");
+  const n = k => l.filter(r => r.result === k).length;
+  $("tally").textContent = `${l.length} ${l.length === 1 ? "leg" : "legs"} logged: ${n("win")} won, ${n("loss")} lost, ${n("push")} pushed, ${n("pending")} pending.`;
+  $("log").querySelectorAll("select").forEach(s => s.onchange = () => { const x = load(LOG_KEY); x[s.dataset.i].result = s.value; save(LOG_KEY, x); renderLog(); });
+}
+
+// ---------- add forms
+function setTab(t) {
+  document.querySelectorAll("[data-panel]").forEach(p => p.classList.toggle("hidden", p.dataset.panel !== t));
+  document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("ghost", b.dataset.tab !== t));
+}
+function messages(el, added, errors, dups) {
+  const a = `Added ${added} ${added === 1 ? "leg" : "legs"}`, d = dups ? `, ${dups} ${dups === 1 ? "duplicate" : "duplicates"} skipped (already on the slip)` : "";
+  el.innerHTML = (added || dups ? `<p class="muted">${a}${d}.</p>` : "") +
+    (errors.length ? `<p class="warn">${errors.map(esc).join("<br>")}</p>` : "");
+}
+function pasteSlip(text, replace) {
+  const { legs, errors } = parseSlip(text);
+  if (replace == null) replace = $("replaceslip").checked;
+  const prior = slip.slice();
+  if (!legs.length && !errors.length) { $("pastemsg").innerHTML = `<p class="warn">Nothing to read: paste a slip first.</p>`; return { legs, errors, prior: prior.length }; }
+  if (replace && legs.length) { slip = []; save(SLIP_KEY, slip); }
+  const { added, dups } = addLegs(legs);
+  messages($("pastemsg"), added, errors, dups);
+  // always say what was already on the slip before this paste
+  const list = prior.slice(0, 4).map(l => legText(l) + " " + oddsText(l.odds)).join(", ") + (prior.length > 4 ? ", ..." : "");
+  const n = prior.length, legsWord = n === 1 ? "1 leg" : n + " legs";
+  const note = !n ? "Your slip was empty before this paste." :
+    replace && legs.length ? `Replaced the ${legsWord} that ${n === 1 ? "was" : "were"} on the slip (${list}).` :
+    !added ? `Your slip already had ${legsWord} (${list}).` :
+    `Your slip already had ${legsWord} (${list}); the new legs were added after ${n === 1 ? "it" : "them"}. Turn on Replace Slip to start fresh.`;
+  $("pastemsg").insertAdjacentHTML("afterbegin", `<p class="muted">${esc(note)}</p>`);
+  return { legs, errors, prior: n, added, dups };
+}
+function loadCSV(text) {
+  const { legs, errors } = legsFromCSV(text);
+  const { added, dups } = addLegs(legs);
+  messages($("filemsg"), added, errors.map(e => "Not added: " + e + "."), dups);
+  if (legs.length) $("filemsg").innerHTML += `<p class="muted">From the file: ${legs.map(l => esc(legText(l) + " " + oddsText(l.odds))).join(", ")}.</p>`;
+  return { legs, errors, added, dups };
+}
+const hand = { team: null, opp: null, type: "spread" };
+function handRefresh() {
+  $("handlinebox").classList.toggle("hidden", hand.type !== "spread");
+  $("handlinelabel").textContent = hand.team ? `${hand.team} Line (Their Spread, -4.5 If Favored)` : "Line (Spread for Your Team)";
+  document.querySelectorAll("#handtype button").forEach(b => b.classList.toggle("on", b.dataset.v === hand.type));
+}
+
+function demoLeg(g, sp = "cfb") {
+  const team = g.team === "home" ? g.home : g.away, opp = g.team === "home" ? g.away : g.home;
+  const game = SD(sp).games.find(x => (x.home === g.home && x.away === g.away));
+  return newLeg(team, g.type, g.type === "spread" ? g.line : null, g.odds,
+    { sport: sp, opp, where: g.neutral ? "neutral" : g.team, date: game ? game.date : g.label.slice(-11, -1), game: game ? game.name : "" });
+}
+function renderDemos() {
+  demoRow("demos", DEMO, "cfb");
+  if (NFL && NFL.demo.length) { $("nfldemohead").classList.remove("hidden"); demoRow("nfldemos", NFL.demo, "nfl"); }
+}
+function demoRow(id, list, sp) {
+  $(id).innerHTML = list.map((g, i) => {
+    const l = demoLeg(g, sp), e = evaluate(l);
+    return `<button class="demo" data-i="${i}"><div><b>${esc(legText(l))} ${esc(oddsText(l.odds))}</b></div>
+      <div class="muted">${esc(g.away)} at ${esc(g.home)}, ${esc(l.date)}</div>
+      <div class="muted">Model ${pct(e.p)} vs book ${pct(e.imp)}</div><span class="chip ${e.cls}">${e.verdict}</span></button>`;
+  }).join("");
+  $(id).querySelectorAll("button").forEach(b => b.onclick = () => {
+    if (!addLegs([demoLeg(list[b.dataset.i], sp)]).dups) return;
+    const old = b.querySelector(".already"); if (old) old.remove();
+    b.insertAdjacentHTML("beforeend", `<div class="muted already">Already on your slip.</div>`);
+    setTimeout(() => { const x = b.querySelector(".already"); if (x) x.remove(); }, 2500);
+  });
+}
+
+// Sports Matthew bets. A sport is enabled when its model and team table are embedded (SPORTDATA); the header builds
+// itself from this list. College Football and NFL have models; nothing is invented for the others.
+const SPORTS = [
+  { key: "cfb", name: "College Football", enabled: true, model: "cfb-v3" },
+  { key: "nfl", name: "NFL", enabled: !!NFL, model: NFL ? "nfl-v1" : null },
+  { key: "nba", name: "NBA", enabled: false, model: null },
+  { key: "cbb", name: "College Basketball", enabled: false, model: null },
+];
+let sport = "cfb";
+function initSports() {
+  const sel = $("sport");
+  // The other sports are shown as disabled ("Soon") but stay selectable, so picking one can show the note below;
+  // the selection then goes straight back to the live sport and nothing else changes.
+  sel.innerHTML = SPORTS.map(x => `<option value="${x.key}"${x.enabled ? "" : ' class="soon" aria-disabled="true"'}${x.key === sport ? " selected" : ""}>${esc(x.name)}${x.enabled ? "" : " (Soon)"}</option>`).join("");
+  sel.onchange = () => {
+    const pick = SPORTS.find(x => x.key === sel.value);
+    if (pick && pick.enabled) {
+      sport = pick.key;
+      $("sportnote").textContent = sport === "cfb" ? "" : `${pick.name} selected: paste, CSV and Add One Leg now read ${pick.name} teams. Legs already on the slip keep their own sport.`;
+      $("sportnote").classList.toggle("hidden", sport === "cfb");
+      $("teamq").value = ""; $("teamlist").innerHTML = ""; $("teaminfo").textContent = ""; hand.team = null; hand.opp = null; handRefresh();
+      return;
+    }
+    const live = SPORTS.filter(x => x.enabled).map(x => x.name), next = SPORTS.find(x => !x.enabled);
+    const liveText = live.length > 1 ? live.slice(0, -1).join(", ") + " and " + live[live.length - 1] + " are" : live[0] + " is";
+    $("sportnote").textContent = `No model yet. ${liveText} live${next ? ", " + next.name + " is next" : ""}.`;
+    $("sportnote").classList.remove("hidden");
+    sel.value = sport;
+  };
+}
+function showView(v) {
+  document.querySelectorAll("[data-viewpanel]").forEach(p => p.classList.toggle("hidden", p.dataset.viewpanel !== v));
+  document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === v));
+  window.scrollTo(0, 0);
+}
+const THEME_KEY = "bet-checker-theme";
+function applyTheme(t) {
+  document.body.classList.toggle("light", t === "light");
+  const next = t === "light" ? "Dark" : "Light";
+  $("themebtn").innerHTML = `<span class="long">${next} Mode</span><span class="short">${next}</span>`;
+}
+function init() {
+  let theme = "dark";
+  try { theme = localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark"; } catch (e) {}
+  applyTheme(theme);
+  $("themebtn").onclick = () => {
+    theme = theme === "light" ? "dark" : "light"; applyTheme(theme);
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+  };
+  const fact = (k, v) => `<div class="stat"><span class="muted">${k}</span><b>${v}</b></div>`;
+  $("facts").innerHTML = fact("Adjusted R-Squared", MODEL.adj_r2.toFixed(3)) + fact("Test MAE", MODEL.test_mae.toFixed(2) + " pts") +
+    fact("Residual SD", MODEL.sd.toFixed(1) + " pts") + fact("Ratings Through", MODEL.last_game.slice(0, 10)) +
+    fact("FBS Teams", NAMES.length) + fact("Features", Object.keys(MODEL.coef).length);
+  if (NFL) {
+    const N = NFL.model;
+    $("nflfacts").innerHTML = fact("Adjusted R-Squared", N.adj_r2.toFixed(3)) + fact("Test MAE", N.test_mae.toFixed(2) + " pts") +
+      fact("Residual SD", N.sd.toFixed(1) + " pts") + fact("Ratings Through", N.last_game.slice(0, 10)) +
+      fact("NFL Teams", NFL_NAMES.length) + fact("Features", Object.keys(N.coef).length);
+    $("nflsub").textContent = `NFL v1 ridge model, trained on ${N.n_train} games (2022-2023), tested on 2024 to date. Elo home advantage ${N.hfa.toFixed(0)} Elo points. Gradient boosting scored ${N.hgb_test_mae.toFixed(2)} test MAE; the page uses ridge.`;
+    $("nflcard").classList.remove("hidden");
+  }
+  document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => showView(b.dataset.view));
+  initSports();
+  $("newslip").onclick = () => {                  // one tap clears; Undo for 10 seconds (until reload) puts the legs back
+    const was = slip.slice();
+    slip = []; save(SLIP_KEY, slip); renderSlip(); $("pastebox").value = ""; $("pastemsg").innerHTML = ""; showView("slip");
+    if (was.length) offerUndo(`Slip cleared (${was.length} ${was.length === 1 ? "leg" : "legs"}).`, () => { slip = was; save(SLIP_KEY, slip); renderSlip(); showView("slip"); });
+  };
+  $("refresh").onclick = refreshAll;
+  $("sub").textContent = `v3 ridge model: adjusted R-squared ${MODEL.adj_r2.toFixed(3)}, test MAE ${MODEL.test_mae.toFixed(2)} points, residual SD ${MODEL.sd.toFixed(1)} points. Team ratings use games through ${MODEL.last_game.slice(0, 10)}. ${NAMES.length} FBS teams.`;
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => setTab(b.dataset.tab));
+  setTab("paste");
+  $("pasteadd").onclick = () => pasteSlip($("pastebox").value);
+  $("csvfile").onchange = () => { const f = $("csvfile").files[0]; if (!f) return; const r = new FileReader(); r.onload = () => loadCSV(String(r.result)); r.readAsText(f); };
+  picker($("teamq"), $("teamlist"), n => {
+    hand.team = n; const g = findGame(n);
+    hand.opp = g ? (g.home === n ? g.away : g.home) : null;
+    $("teaminfo").textContent = g ? `Next game: ${g.away} at ${g.home}, ${g.date}${g.neutral ? " (neutral site)" : ""}.` : "";
+    $("oppbox").classList.toggle("hidden", !!g); handRefresh();
+  });
+  picker($("oppq"), $("opplist"), n => { hand.opp = n; }, n => n !== hand.team);
+  document.querySelectorAll("#handtype button").forEach(b => b.onclick = () => { hand.type = b.dataset.v; handRefresh(); });
+  $("handadd").onclick = () => {
+    const odds = parseFloat($("handodds").value), line = parseFloat($("handline").value);
+    if (!hand.team) return $("handmsg").textContent = "Pick a team first.";
+    if (!hand.opp) return $("handmsg").textContent = "Pick the opponent.";
+    if (!isFinite(odds) || Math.abs(odds) < 100) return $("handmsg").textContent = "Enter American odds, for example -110.";
+    if (hand.type === "spread" && !isFinite(line)) return $("handmsg").textContent = `Enter ${hand.team}'s line.`;
+    $("handmsg").textContent = "";
+    const g = findGame(hand.team);
+    const extra = g ? {} : { opp: hand.opp, where: "home" };
+    if (addLegs([newLeg(hand.team, hand.type, hand.type === "spread" ? line : null, odds, extra)]).dups) $("handmsg").textContent = "Already on your slip: 1 duplicate skipped.";
+  };
+  handRefresh();
+  $("clear").onclick = () => {
+    const was = load(LOG_KEY);
+    save(LOG_KEY, []); renderLog();
+    if (was.length) offerUndo(`Bet log cleared (${was.length} ${was.length === 1 ? "entry" : "entries"}).`, () => { save(LOG_KEY, was); renderLog(); });
+  };
+  renderDemos(); renderSlip(); renderLog();
+}
+init();
+</script>
+</body>
+</html>

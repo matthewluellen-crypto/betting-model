@@ -1,0 +1,61 @@
+{
+  "intercept": 2.1240834926740533,
+  "coef": {
+    "mov_elo_diff": 0.001668024350924141,
+    "ls_diff": -5.467787645333632,
+    "off_diff": 5.934220248894818,
+    "def_diff": 5.980640940773747,
+    "def_ppa_diff": -7.1950373918356085,
+    "success_rate_diff": 28.9081350550147,
+    "explosiveness_diff": 4.580206646988291,
+    "havoc_diff": 10.953729737889551,
+    "matchup_home": 15.526563679677025,
+    "matchup_away": -12.59568641697123,
+    "away_travel_mi": 0.002244624952931138,
+    "tz_diff": -1.118658506246544
+  },
+  "features": [
+    "mov_elo_diff",
+    "ls_diff",
+    "off_diff",
+    "def_diff",
+    "def_ppa_diff",
+    "success_rate_diff",
+    "explosiveness_diff",
+    "havoc_diff",
+    "matchup_home",
+    "matchup_away",
+    "away_travel_mi",
+    "tz_diff"
+  ],
+  "resid_sd": 16.9206007130899,
+  "r2": 0.402448559189278,
+  "adj_r2": 0.3985021545168902,
+  "n_train": 1830,
+  "alpha": 1.0,
+  "train_seasons": [
+    2023,
+    2024
+  ],
+  "fill": {
+    "wind_mph": 6.609021323127393,
+    "temp_f": 68.21990846681922,
+    "precip_in": 0.002736842105263158,
+    "ppa_diff": 0.06502128837993511,
+    "off_ppa_diff": 0.03107523941158421,
+    "def_ppa_diff": 0.03394604896835089,
+    "success_rate_diff": 0.027655809222029887,
+    "explosiveness_diff": 0.01015046292133936,
+    "havoc_diff": 0.012046250971116623,
+    "matchup_home": 0.24718948527505344,
+    "matchup_away": 0.18216819689511835,
+    "plays_diff": 0.7375047707260486,
+    "wind_x_pass_diff": -0.006035763822435087,
+    "away_travel_mi": 628.2107595499834,
+    "tz_diff": 0.6236693800876644
+  },
+  "primary": "ridge",
+  "gbm_test_mae": 13.607953250379742,
+  "ridge_test_mae": 12.939541398203335,
+  "gbm_sd": 17.950733000216083
+}
