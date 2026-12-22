@@ -181,5 +181,5 @@ NFL legs; legs saved before NFL existed are college. The Slip tab has an NFL Wee
 
 ## Links
 
-- Portfolio: https://github.com/matthewluellen-crypto/projects
+- Portfolio: https://matthewluellen-crypto.github.io/projects/
 - There is no live demo. Download `bet-checker.html` and open it in a browser.
